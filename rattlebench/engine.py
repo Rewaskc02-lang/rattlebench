@@ -1,0 +1,107 @@
+"""Build trusted, fixed-contract library targets. Never run a candidate binary."""
+
+from dataclasses import dataclass
+from hashlib import sha256
+import os
+from pathlib import Path
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+TASKS = ROOT / "tasks"
+TEMPLATES = ROOT / "templates"
+MARKER = "    // TODO"
+MAX_BYTES = 8192
+
+
+class InvalidAnswer(ValueError):
+    """An answer changed the harness or left the supported language subset."""
+
+
+def catalog() -> list[str]:
+    return sorted(path.parent.name for path in TASKS.glob("*/starter.rt"))
+
+
+def starter(task: str) -> str:
+    if task not in catalog():
+        raise ValueError(f"unknown challenge: {task}")
+    return (TASKS / task / "starter.rt").read_text(encoding="utf-8")
+
+
+def validate(task: str, source: str) -> None:
+    """Limit the pilot to expressions over byte parameters and nested if blocks."""
+    prefix, suffix = starter(task).split(MARKER)
+    if len(source.encode()) > MAX_BYTES:
+        raise InvalidAnswer("source exceeds 8 KiB")
+    if not source.startswith(prefix) or not source.rstrip().endswith(suffix.rstrip()):
+        raise InvalidAnswer("keep the signature, contracts and outer braces unchanged")
+    body = source[len(prefix):].rstrip()[:-1]
+    body = re.sub(r"//[^\n]*", "", body)
+    if not body.strip():
+        raise InvalidAnswer("replace // TODO with a return expression")
+    names = set(re.findall(r"(\w+): u8", prefix)) | {"if", "else"}
+    depth = 0
+    for token in re.findall(r"[A-Za-z_]\w*|[0-9]+|\S", body, flags=re.ASCII):
+        if token == "{":
+            depth += 1
+        elif token == "}":
+            depth -= 1
+        elif token not in names and not token.isdecimal() and token not in "()+-*%<>=!&|^":
+            raise InvalidAnswer(f"unexpected token {token!r} in expression")
+        if not 0 <= depth <= 32:
+            raise InvalidAnswer("unexpected brace or nesting deeper than 32")
+    if depth:
+        raise InvalidAnswer("unbalanced expression braces")
+
+
+def put_once(path: Path, contents: str) -> None:
+    """Cache only identical inputs. An existing different file is an error."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with path.open("x", encoding="utf-8") as out:
+            out.write(contents)
+    except FileExistsError:
+        if path.read_bytes() != contents.encode():
+            raise RuntimeError(f"generated file changed: {path}")
+
+
+def stage(workspace: Path, task: str, source: str) -> str:
+    validate(task, source)
+    put_once(workspace / "MODULE.bazel", (TEMPLATES / "MODULE.bazel").read_text())
+    package = "cases/" + sha256(source.encode()).hexdigest()
+    library = workspace / package
+    put_once(library / "BUILD.bazel", (TEMPLATES / "BUILD.bazel").read_text())
+    put_once(library / "proofs/Lib.antt", (TEMPLATES / "Lib.antt").read_text())
+    put_once(library / "src/lib.rt", source)
+    return f"//{package}:submission"
+
+
+@dataclass(frozen=True)
+class Verdict:
+    status: str
+    log: str
+
+
+def verify(task: str, source: str, workspace: Path, timeout: int = 1200) -> Verdict:
+    target = stage(workspace, task, source)
+    home = os.getenv("RATTLE_HOME")
+    if not home or not (Path(home) / "rattle/MODULE.bazel").is_file():
+        raise RuntimeError("set RATTLE_HOME to the directory containing rattle/MODULE.bazel")
+    command = [
+        "bazel", "--ignore_all_rc_files", "build",
+        f"--override_module=rattle={Path(home).resolve() / 'rattle'}",
+        "--color=no", "--noshow_progress", "--jobs=3", target,
+    ]
+    try:
+        result = subprocess.run(
+            command, cwd=workspace, timeout=timeout, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, errors="replace", check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return Verdict("error", f"Bazel timed out after {timeout}s")
+    if result.returncode == 0:
+        return Verdict("verified", result.stdout)
+    # Failed downloads, bad syntax and out-of-memory errors are not proof evidence.
+    if result.returncode == 1 and re.search(r"(?m)^\s*goal\s+\S+", result.stdout):
+        return Verdict("unproved", result.stdout)
+    return Verdict("error", result.stdout)

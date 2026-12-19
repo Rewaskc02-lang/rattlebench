@@ -1,0 +1,5 @@
+if a < b {
+        if b < c { b } else if a < c { c } else { a }
+    } else {
+        if a < c { a } else if b < c { c } else { b }
+    }

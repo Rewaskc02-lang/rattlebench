@@ -1,0 +1,9 @@
+#[total]
+pub fn clamp(value: u8, low: u8, high: u8) -> u8
+    requires { low ≤ high }
+    ensures case1 { value < low → result ≡ low }
+    ensures case2 { low ≤ value → value ≤ high → result ≡ value }
+    ensures case3 { high < value → result ≡ high }
+{
+    // TODO
+}

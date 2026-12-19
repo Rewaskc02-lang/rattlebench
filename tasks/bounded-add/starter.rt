@@ -1,0 +1,7 @@
+#[total]
+pub fn bounded_add(a: u8, b: u8) -> u8
+    ensures case1 { a + b < 256 → result ≡ a + b }
+    ensures case2 { 255 < a + b → result ≡ 255 }
+{
+    // TODO
+}

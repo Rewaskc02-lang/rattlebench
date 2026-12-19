@@ -1,0 +1,7 @@
+#[total]
+pub fn distance(a: u8, b: u8) -> u8
+    ensures case1 { a ≤ b → a + result ≡ b }
+    ensures case2 { b ≤ a → b + result ≡ a }
+{
+    // TODO
+}

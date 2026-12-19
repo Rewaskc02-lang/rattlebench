@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+.rattlebench/
+attempts/
+results/
+bazel-*
+.DS_Store

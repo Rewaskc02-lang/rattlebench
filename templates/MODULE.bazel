@@ -1,0 +1,3 @@
+module(name = "rattlebench")
+
+bazel_dep(name = "rattle")

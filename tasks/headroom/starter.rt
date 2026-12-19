@@ -1,0 +1,7 @@
+#[total]
+pub fn headroom(used: u8, limit: u8) -> u8
+    requires { used ≤ limit }
+    ensures { used + result ≡ limit }
+{
+    // TODO
+}

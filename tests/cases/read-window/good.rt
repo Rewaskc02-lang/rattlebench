@@ -1,0 +1,1 @@
+if size - offset < count { size - offset } else { count }

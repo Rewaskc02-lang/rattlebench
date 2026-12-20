@@ -1,0 +1,10 @@
+#[total]
+pub fn gap(a: u32, b: u32, c: u32, d: u32) -> u32
+    requires case1 { a ≤ b }
+    requires case2 { c ≤ d }
+    ensures case1 { b < c → result + b ≡ c }
+    ensures case2 { d < a → result + d ≡ a }
+    ensures case3 { c ≤ b → a ≤ d → result ≡ 0 }
+{
+    // TODO
+}

@@ -1,0 +1,8 @@
+#[total]
+pub fn argmin(x: u32, y: u32, z: u32) -> u8
+    ensures case1 { x ≤ y → x ≤ z → result ≡ 0 }
+    ensures case2 { y < x → y ≤ z → result ≡ 1 }
+    ensures case3 { z < x → z < y → result ≡ 2 }
+{
+    // TODO
+}

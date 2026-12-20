@@ -1,0 +1,1 @@
+if size == 0 { 0 } else { (size - 1) / 256 + 1 }

@@ -1,0 +1,7 @@
+#[total]
+pub fn frame_size(payload: u16, available: u16) -> u16
+    ensures case1 { payload + 3 ≤ available → result ≡ payload + 3 }
+    ensures case2 { available < payload + 3 → result ≡ 0 }
+{
+    // TODO
+}

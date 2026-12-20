@@ -1,0 +1,5 @@
+basics = ["headroom", "distance", "bounded-add", "clamp", "median"]
+buffers = ["advance", "ring-count", "read-window", "frame-size", "decode-word"]
+ranges = ["overlap", "gap", "midpoint", "translate", "mirror"]
+ordering = ["sort-pair", "argmin", "lower-bound", "lexicographic", "nearest"]
+arithmetic = ["carry", "split-budget", "pages", "tenths", "scale"]

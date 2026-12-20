@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "tasks"
@@ -18,8 +19,13 @@ class InvalidAnswer(ValueError):
     """An answer changed the harness or left the supported language subset."""
 
 
-def catalog() -> list[str]:
-    return sorted(path.parent.name for path in TASKS.glob("*/starter.rt"))
+SUITES = tomllib.loads((TASKS / "suites.toml").read_text(encoding="utf-8"))
+
+
+def catalog(suite: str | None = None) -> list[str]:
+    if suite is not None:
+        return list(SUITES[suite])
+    return [task for group in SUITES.values() for task in group]
 
 
 def starter(task: str) -> str:
@@ -29,24 +35,34 @@ def starter(task: str) -> str:
 
 
 def validate(task: str, source: str) -> None:
-    """Limit the pilot to expressions over byte parameters and nested if blocks."""
+    """Limit the pilot to a small integer subset with local bindings and branches."""
     prefix, suffix = starter(task).split(MARKER)
     if len(source.encode()) > MAX_BYTES:
         raise InvalidAnswer("source exceeds 8 KiB")
     if not source.startswith(prefix) or not source.rstrip().endswith(suffix.rstrip()):
         raise InvalidAnswer("keep the signature, contracts and outer braces unchanged")
     body = source[len(prefix):].rstrip()[:-1]
+    if "/*" in body or "*/" in body:
+        raise InvalidAnswer("use line comments only")
     body = re.sub(r"//[^\n]*", "", body)
     if not body.strip():
-        raise InvalidAnswer("replace // TODO with a return expression")
-    names = set(re.findall(r"(\w+): u8", prefix)) | {"if", "else"}
+        raise InvalidAnswer("replace // TODO with a function body")
+    names = set(re.findall(r"(\w+): u(?:8|16|32)", prefix))
+    names.update({"if", "else", "let", "as", "u8", "u16", "u32"})
+    # Reserved words cannot be smuggled into the whitelist as local names.
+    locals_ = re.findall(r"\blet\s+([a-z][a-z0-9_]*)\s*=", body, re.ASCII)
+    forbidden = {"fn", "pub", "unsafe", "extern", "ghost", "return", "mod", "loop",
+                 "while", "for", "use", "requires", "ensures", "mut", "trait", "impl"}
+    names.update(set(locals_) - forbidden)
     depth = 0
     for token in re.findall(r"[A-Za-z_]\w*|[0-9]+|\S", body, flags=re.ASCII):
         if token == "{":
             depth += 1
         elif token == "}":
             depth -= 1
-        elif token not in names and not token.isdecimal() and token not in "()+-*%<>=!&|^":
+        elif token not in names and not token.isascii():
+            raise InvalidAnswer("only ASCII identifiers and decimal literals are supported")
+        elif token not in names and not token.isdecimal() and token not in "()+-*/%<>=!&|^;,":
             raise InvalidAnswer(f"unexpected token {token!r} in expression")
         if not 0 <= depth <= 32:
             raise InvalidAnswer("unexpected brace or nesting deeper than 32")

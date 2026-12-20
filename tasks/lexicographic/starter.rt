@@ -1,0 +1,10 @@
+#[total]
+pub fn lexicographic(ax: u8, ay: u8, bx: u8, by: u8) -> u8
+    ensures case1 { ax < bx → result ≡ 0 }
+    ensures case2 { bx < ax → result ≡ 2 }
+    ensures case3 { ax ≡ bx → ay < by → result ≡ 0 }
+    ensures case4 { ax ≡ bx → ay ≡ by → result ≡ 1 }
+    ensures case5 { ax ≡ bx → by < ay → result ≡ 2 }
+{
+    // TODO
+}

@@ -1,0 +1,11 @@
+#[total]
+pub fn lower_bound(a: u16, b: u16, c: u16, key: u16) -> u8
+    requires case1 { a ≤ b }
+    requires case2 { b ≤ c }
+    ensures case1 { key ≤ a → result ≡ 0 }
+    ensures case2 { a < key → key ≤ b → result ≡ 1 }
+    ensures case3 { b < key → key ≤ c → result ≡ 2 }
+    ensures case4 { c < key → result ≡ 3 }
+{
+    // TODO
+}

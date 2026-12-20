@@ -1,0 +1,13 @@
+#[total]
+pub fn overlap(a: u16, b: u16, c: u16, d: u16) -> u16
+    requires case1 { a ≤ b }
+    requires case2 { c ≤ d }
+    ensures case1 { b ≤ c → result ≡ 0 }
+    ensures case2 { d ≤ a → result ≡ 0 }
+    ensures case3 { a ≤ c → c ≤ b → b ≤ d → c + result ≡ b }
+    ensures case4 { c ≤ a → a ≤ d → d ≤ b → a + result ≡ d }
+    ensures case5 { a ≤ c → d ≤ b → c + result ≡ d }
+    ensures case6 { c ≤ a → b ≤ d → a + result ≡ b }
+{
+    // TODO
+}

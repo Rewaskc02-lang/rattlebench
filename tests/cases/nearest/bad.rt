@@ -1,0 +1,1 @@
+if value <= low { low } else if high <= value { high } else if value - low < high - value { low } else { high }

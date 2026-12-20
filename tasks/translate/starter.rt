@@ -1,0 +1,8 @@
+#[total]
+pub fn translate(src: u16, dst: u16, offset: u16) -> u16
+    requires case1 { src ≤ offset }
+    requires case2 { dst + offset < 65536 + src }
+    ensures { result + src ≡ dst + offset }
+{
+    // TODO
+}

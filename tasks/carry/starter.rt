@@ -1,0 +1,7 @@
+#[total]
+pub fn carry(x: u8, y: u8) -> (u8, u8)
+    ensures case1 { result.1 ≤ 1 }
+    ensures case2 { result.0 + result.1 * 256 ≡ x + y }
+{
+    // TODO
+}

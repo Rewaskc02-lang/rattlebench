@@ -1,0 +1,9 @@
+#[total]
+pub fn advance(cursor: u16, capacity: u16) -> u16
+    requires { cursor < capacity }
+    ensures case1 { cursor + 1 ≡ capacity → result ≡ 0 }
+    ensures case2 { cursor + 1 < capacity → result ≡ cursor + 1 }
+    ensures case3 { result < capacity }
+{
+    // TODO
+}

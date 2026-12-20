@@ -1,0 +1,6 @@
+#[total]
+pub fn decode_word(high: u8, low: u8) -> u16
+    ensures { result ≡ high * 256 + low }
+{
+    // TODO
+}

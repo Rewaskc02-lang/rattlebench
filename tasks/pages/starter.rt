@@ -1,0 +1,7 @@
+#[total]
+pub fn pages(size: u32) -> u32
+    ensures case1 { size ≤ result * 256 }
+    ensures case2 { result * 256 < size + 256 }
+{
+    // TODO
+}

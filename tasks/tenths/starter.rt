@@ -1,0 +1,7 @@
+#[total]
+pub fn tenths(tenths: u16) -> u16
+    ensures case1 { result * 10 ≤ tenths + 5 }
+    ensures case2 { tenths < result * 10 + 5 }
+{
+    // TODO
+}

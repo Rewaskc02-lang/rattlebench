@@ -1,0 +1,8 @@
+#[total]
+pub fn read_window(offset: u32, count: u32, size: u32) -> u32
+    requires { offset ≤ size }
+    ensures case1 { offset + count ≤ size → result ≡ count }
+    ensures case2 { size < offset + count → offset + result ≡ size }
+{
+    // TODO
+}

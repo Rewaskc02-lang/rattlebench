@@ -1,0 +1,1 @@
+if available < 3 { 0 } else if payload <= available - 3 { payload + 3 } else { 0 }

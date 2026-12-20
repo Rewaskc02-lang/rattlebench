@@ -1,0 +1,9 @@
+#[total]
+pub fn sort_pair(x: u8, y: u8) -> (u8, u8)
+    ensures case1 { x ≤ y → result.0 ≡ x }
+    ensures case2 { x ≤ y → result.1 ≡ y }
+    ensures case3 { y ≤ x → result.0 ≡ y }
+    ensures case4 { y ≤ x → result.1 ≡ x }
+{
+    // TODO
+}

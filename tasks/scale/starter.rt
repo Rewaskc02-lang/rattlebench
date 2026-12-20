@@ -1,0 +1,7 @@
+#[total]
+pub fn scale(value: u16) -> u16
+    ensures case1 { value * 3 ≤ 65535 → result ≡ value * 3 }
+    ensures case2 { 65535 < value * 3 → result ≡ 65535 }
+{
+    // TODO
+}

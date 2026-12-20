@@ -1,0 +1,3 @@
+let left = if a < c { c } else { a };
+    let right = if b < d { b } else { d };
+    if left < right { right - left } else { 0 }

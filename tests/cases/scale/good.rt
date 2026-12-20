@@ -1,0 +1,1 @@
+if value > 21845 { 65535 } else { value * 3 }

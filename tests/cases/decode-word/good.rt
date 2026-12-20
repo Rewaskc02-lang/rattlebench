@@ -1,0 +1,1 @@
+(high as u16) * 256 + (low as u16)

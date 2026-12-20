@@ -1,0 +1,10 @@
+#[total]
+pub fn mirror(start: u16, end: u16, index: u16) -> u16
+    requires case1 { start ≤ index }
+    requires case2 { index < end }
+    ensures case1 { result + index + 1 ≡ start + end }
+    ensures case2 { start ≤ result }
+    ensures case3 { result < end }
+{
+    // TODO
+}

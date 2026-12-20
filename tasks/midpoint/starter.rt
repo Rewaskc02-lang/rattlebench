@@ -1,0 +1,8 @@
+#[total]
+pub fn midpoint(lo: u32, hi: u32) -> u32
+    requires { lo ≤ hi }
+    ensures case1 { result + result ≤ lo + hi }
+    ensures case2 { lo + hi ≤ result + result + 1 }
+{
+    // TODO
+}

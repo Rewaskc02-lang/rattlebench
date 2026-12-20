@@ -1,0 +1,10 @@
+#[total]
+pub fn ring_count(read: u16, write: u16, size: u16) -> u16
+    requires case1 { read < size }
+    requires case2 { write < size }
+    ensures case1 { read ≤ write → result + read ≡ write }
+    ensures case2 { write < read → result + read ≡ size + write }
+    ensures case3 { result < size }
+{
+    // TODO
+}

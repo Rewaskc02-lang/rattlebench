@@ -1,0 +1,8 @@
+#[total]
+pub fn split_budget(total: u32) -> (u32, u32)
+    ensures case1 { result.0 + result.1 ≡ total }
+    ensures case2 { result.1 ≤ result.0 }
+    ensures case3 { result.0 ≤ result.1 + 1 }
+{
+    // TODO
+}

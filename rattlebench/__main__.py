@@ -8,15 +8,17 @@ from pathlib import Path
 import sys
 import time
 
-from .engine import InvalidAnswer, MAX_BYTES, ROOT, TASKS, catalog, starter, verify
+from .engine import InvalidAnswer, MAX_BYTES, ROOT, SUITES, TASKS, catalog, starter, verify
 
 
 def prompt(task: str) -> str:
     instructions = (TASKS / task / "instruction.md").read_text(encoding="utf-8")
     return instructions + """
 Edit only the body of the function in solution.rt. Replace // TODO with a
-single Rattle expression. Use the parameters, decimal literals, parentheses,
-arithmetic (+, -, *, %), comparisons and if/else blocks. No imports, helper
+Rattle expression. Use unsigned integers (u8/u16/u32), decimal literals,
+arithmetic (+, -, *, /, %), comparisons, parentheses, tuples, as casts and
+if/else blocks. You may bind intermediate values with let using lowercase
+names. Use // for comments. Do not add imports, loops, helper
 functions or manual tactics. The verifier supplies the automatic proof tactic.
 Keep every contract, the signature and the outer braces exactly as provided.
 Do not consult the reference solutions or modify the verifier.
@@ -56,7 +58,7 @@ def evaluate(task: str, path: Path, workspace: Path) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="rattlebench", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("list", help="show available tasks")
+    listing = sub.add_parser("list", help="show available tasks")
     new = sub.add_parser("start", help="copy a task into a fresh working directory")
     new.add_argument("task", choices=catalog())
     new.add_argument("--out", type=Path, help="new directory, default attempts/TASK")
@@ -65,12 +67,19 @@ def main(argv=None) -> int:
     one.add_argument("file", nargs="?", type=Path, help="default attempts/TASK/solution.rt")
     suite = sub.add_parser("score", help="check a directory of TASK/solution.rt entries")
     suite.add_argument("directory", nargs="?", type=Path, default=Path("attempts"))
+    for command in (listing, suite):
+        command.add_argument("--suite", choices=SUITES, help="default: all suites")
     for command in (one, suite):
         command.add_argument("--json", action="store_true", help="emit a single JSON report")
     args = parser.parse_args(argv)
     if args.command == "list":
-        for task in catalog():
-            print(f"{task:14} {prompt(task).splitlines()[0].removeprefix('# ')}")
+        for name, tasks in SUITES.items():
+            if args.suite and args.suite != name:
+                continue
+            print(name.upper())
+            for task in tasks:
+                title = prompt(task).splitlines()[0].removeprefix("# ")
+                print(f"  {task:16} {title}")
         return 0
     if args.command == "start":
         directory = args.out or Path("attempts") / args.task
@@ -89,7 +98,7 @@ def main(argv=None) -> int:
         path = args.file or Path("attempts") / args.task / "solution.rt"
         records.append(evaluate(args.task, path, workspace))
     else:
-        for task in catalog():
+        for task in catalog(args.suite):
             path = args.directory / task / "solution.rt"
             if path.exists():
                 records.append(evaluate(task, path, workspace))

@@ -46,6 +46,8 @@ jobs:
           cache: 'false'
       - name: Check the native Linux toolchain
         run: python3 -m rattlebench doctor
+      - name: Check five readers against both window upgrades and boundary mistakes
+        run: python3 -m tracks.upgrade_windows native
       - name: Verify references and reject incorrect solutions
         run: python3 -m tests.proofs
       - name: Exercise the exported Harbor grader with trusted fixtures

@@ -194,7 +194,15 @@ This is an experimental one-task track. It has its own output schema and is excl
 
 ## Export for Harbor
 
-Run `python3 -m integrations.harbor ../tasks-01` to export all 25 tasks for local evaluation. The [Harbor guide](integrations/harbor/README.md) covers task selection, separate verification and compatibility checks. The export does not submit anything to Kaggle.
+Choose a separate, fresh destination for each kind of assignment.
+
+```sh
+python3 -m integrations.harbor ../implementation-tasks  # 25 coding exercises
+python3 -m integrations.harbor.contracts ../reviews   # 16 individual contract reviews
+python3 -m integrations.harbor.upgrades ../upgrades   # 4 releases in 2 pairs
+```
+
+The [Harbor guide](integrations/harbor/README.md) explains verifier environments. Use the [upgrade scorer](integrations/harbor/UPGRADES.md) to recover matched-pair results from a single round of captured answers. Harbor's per-item average does not measure consistency across a pair. Exports contain reference solutions. Keep them with the evaluator and give only the assigned environment and instructions to each agent. No uploads or account access are required to export.
 
 ## Development
 

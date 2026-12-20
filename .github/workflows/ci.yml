@@ -46,3 +46,5 @@ jobs:
         run: python3 -m tests.harbor_smoke
       - name: Check the proof-repair pilot independently
         run: python3 -m tests.repair_controls
+      - name: Check paired release contracts and downstream callers
+        run: python3 -m tests.contract_controls

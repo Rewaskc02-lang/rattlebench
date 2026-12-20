@@ -1,0 +1,4 @@
+elim known.if-first-second.branch [
+  inl before ↦ grind_qf
+| inr after ↦ grind_qf
+]

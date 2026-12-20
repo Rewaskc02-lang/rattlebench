@@ -1,0 +1,6 @@
+#[total]
+pub fn earliest(first: u16, second: u16) -> u16
+    ensures { result ≡ specs.earlier first second }
+{
+    if first < second { first } else { second }
+}

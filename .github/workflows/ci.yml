@@ -44,3 +44,5 @@ jobs:
         run: python3 -m tests.proofs
       - name: Exercise the exported Harbor grader with trusted fixtures
         run: python3 -m tests.harbor_smoke
+      - name: Check the proof-repair pilot independently
+        run: python3 -m tests.repair_controls

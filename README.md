@@ -4,7 +4,7 @@
 
 Give a coding agent a small [Rattle](https://github.com/anthropics/rattle) function with a fixed contract. Have it fill in the body. Check the answer with Rattle and AnTT, then export a local score.
 
-**Bring your own agent.** The grader calls no model API, needs no model credentials and uploads no results. You can also solve the tasks by hand. This independent pilot measures implementation under a fixed automatic proof tactic. Handwritten proof generation is outside this pilot.
+**Bring your own agent.** The grader calls no model API, needs no model credentials and uploads no results. You can also solve the tasks by hand. This independent pilot measures implementation under a fixed automatic proof tactic. A separate [proof-repair pilot](tracks/repair/README.md) tests one handwritten AnTT proof. Its result is reported independently.
 
 ## Try one task
 
@@ -116,6 +116,18 @@ The verifier stages each submission as a library in a content-addressed director
 **Check only reviewed code.** The expression filter constrains input syntax. It provides no sandbox. Rattle is an unaudited research preview with [known limitations](https://github.com/anthropics/rattle#security-considerations). Do not expose this grader as an upload service. Never share writable compiler caches between mutually untrusted runs.
 
 The controls are public. These tasks are useful for practice and regression checks. They cannot establish an independent model ranking. See the [evaluation protocol](docs/protocol.md) for reporting guidance.
+
+## Try proof repair
+
+The program and specification are fixed. Only the proof expression is submitted.
+
+```sh
+python3 -m tracks.repair start earliest ../deadline-trial
+# Give the trial folder to your agent and review answer.antt.
+python3 -m tracks.repair verify earliest ../deadline-trial/answer.antt --json
+```
+
+This is an experimental one-task track. It has its own output schema and is excluded from the 25-task score and Harbor export.
 
 ## Export for Harbor
 

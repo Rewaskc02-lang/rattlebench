@@ -1,0 +1,11 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+use Rattle.submission.crate.needs as obligations
+from std.Logic use inl, inr
+from std.Path use refl
+
+pub earliest {𝓁} : obligations.earliest-needs {𝓁}
+earliest = record {
+    returns = λ known. ?answer
+}

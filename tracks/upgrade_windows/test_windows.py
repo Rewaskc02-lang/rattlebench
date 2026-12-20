@@ -288,6 +288,15 @@ class NativeFixtures(unittest.TestCase):
                     pending -= selected
                 self.assertEqual(local, {p for lo, hi in ranges for p in range(lo, hi + 1)})
 
+    def test_preconditions_in_distinct_branches(self):
+        labels = {(v, n, control): expected for v, n, control, _, expected in native.cases()}
+        for v in ("new", "alternate"):
+            self.assertEqual(labels[v, "timeline", "miss-251"], {"seek-position-else-offset-le250-requires"})
+            original = labels[v, "timeline", "unchanged"]
+            self.assertEqual(original, {native.LOW, native.MIDDLE, "seek-position-requires"})
+            self.assertFalse(native.matches("unproved", {native.MIDDLE}, original))
+            self.assertFalse(native.matches("unproved", {native.INPUT}, {native.AFTER_GUARD}))
+
     def test_syntax_errors_and_unrelated_goals_never_count_as_evidence(self):
         self.assertTrue(native.matches("verified", set(), set()))
         expected = {native.MIDDLE}

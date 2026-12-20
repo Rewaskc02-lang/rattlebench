@@ -8,6 +8,16 @@ Give a coding agent a small [Rattle](https://github.com/anthropics/rattle) funct
 
 **Bring your own agent.** The grader calls no model API, needs no model credentials and uploads no results. You can also solve the tasks by hand. This independent pilot measures implementation under a fixed automatic proof tactic. A separate [proof-repair pilot](tracks/repair/README.md) tests one handwritten AnTT proof. Its result is reported independently.
 
+## Give an agent a clean assignment
+
+From a trusted checkout with Python 3.11+, export a ZIP with just the practice assignments, license, instructions and checksums.
+
+```sh
+python3 -m integrations.participant ../rattlebench-starters.zip
+```
+
+Unpack the ZIP and give the participant **one assignment directory at a time**. Keep the grader checkout separate. The ZIP includes one release of each dependency exercise for practice. For a scored two-release comparison, use the paired commands below and preserve the grader manifest separately. No model account or compiler is needed to export assignments.
+
 ## What you can measure
 
 | Task | What an agent submits | How to grade |

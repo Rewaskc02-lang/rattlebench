@@ -32,6 +32,15 @@ jobs:
           python3 -m rattlebench prepare "$RUNNER_TEMP/trial"
           test "$(find "$RUNNER_TEMP/trial" -name solution.rt | wc -l)" -eq 25
 
+      - name: Build a reference-free starter kit
+        run: python3 -m integrations.participant "$RUNNER_TEMP/rattlebench-starters.zip"
+      - name: Upload starter kit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rattlebench-starters
+          path: ${{ runner.temp }}/rattlebench-starters.zip
+          if-no-files-found: error
+
   proofs:
     needs: runner
     runs-on: ubuntu-24.04

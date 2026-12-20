@@ -13,7 +13,10 @@ from .family import READERS, VERSIONS, client_source, provider_source, reference
 # single guard must reopen exactly its own obligation, including on mixed clients.
 LOW = "returns-clause-rule1"
 MIDDLE = "returns-clause-rule2"
-INPUT = "seek-requires"
+# The pinned compiler names the precondition after the local binding.
+# The negative guard at offset 251 puts the call in the final else branch.
+INPUT = "seek-position-requires"
+AFTER_GUARD = "seek-position-else-offset-le250-requires"
 EXPECTED = {
     "new": {"captions": (LOW,), "samples": (LOW, MIDDLE), "timeline": (LOW, MIDDLE, INPUT)},
     "alternate": {"archive": (INPUT,), "samples": (LOW, MIDDLE), "timeline": (LOW, MIDDLE, INPUT)},
@@ -39,15 +42,18 @@ def cases():
                 shorter = [[low, high - 1]] if low < high else []
                 bad = ranges[:index] + shorter + ranges[index + 1:]
                 if bad:  # A single one-byte range was already tested unchanged.
+                    if goal == INPUT:
+                        if high != 251 or name != "timeline":
+                            raise RuntimeError("Review the generated precondition name for this branch")
+                        goal = AFTER_GUARD
                     yield version, name, f"miss-{high}", bad, {goal}
 
 
 def matches(status: str, goals: set[str], expected: set[str]) -> bool:
     if not expected:
         return status == "verified" and not goals
-    # A compiler may stop after the first of several independent failures.
-    # Every failure is also required in isolation by a one-byte negative case.
-    return status == "unproved" and bool(goals) and goals <= expected
+    return status == "unproved" and goals == expected
+
 
 
 def run(work: Path = ROOT / ".rattlebench") -> int:

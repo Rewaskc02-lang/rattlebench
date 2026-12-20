@@ -6,7 +6,19 @@ Give a coding agent a small [Rattle](https://github.com/anthropics/rattle) funct
 
 **Bring your own agent.** The grader calls no model API, needs no model credentials and uploads no results. You can also solve the tasks by hand. This independent pilot measures implementation under a fixed automatic proof tactic. A separate [proof-repair pilot](tracks/repair/README.md) tests one handwritten AnTT proof. Its result is reported independently.
 
-## Try one task
+## Try contract review without a compiler
+
+[Contract review](tracks/contracts/README.md) is an eight-case experiment. A library passes its own verification. Can an agent decide whether a separate caller can rely on its guarantees? Blocking a release requires a concrete input or output that exposes the gap.
+
+```sh
+python3 -m tracks.contracts prepare ../review-01
+# Give each case to the agent separately. Collect only its answer.json.
+python3 -m tracks.contracts score ../review-01
+```
+
+The scorer works offline with Python 3.11+. The primary score counts complete pairs. The 25 implementation tasks and proof-repair pilot are scored separately.
+
+## Try one implementation task
 
 From the repository root, with Python 3.11 or newer:
 

@@ -35,3 +35,15 @@ for path in sorted(Path("../tasks-03").iterdir()):
 Run `python3 -m tests.harbor_smoke` in the RattleBench grading environment to exercise the exported grader against a trusted reference and negative control. This uses a Python subprocess and the real compiler. It does not start Harbor's orchestrator.
 
 The exports are intended for local experimentation. Kaggle hosting and machine compatibility have not been established. Do not expose the Rattle toolchain to unreviewed submissions.
+
+## Separate contract review export
+
+```sh
+python3 -m integrations.harbor.contracts ../review-tasks-01
+```
+
+This command exports the [eight public contract review items](../../tracks/contracts/README.md) independently of the implementation suite. Use fresh sessions. An agent receives a provider signature, client and JSON answer template. Only `/app/answer.json` transfers to the second environment. The Python verifier checks the decision and witness, with no Rattle compiler or model call. The pinned image must be available before a network-isolated run.
+
+The per-item reward is 1 for a correct submission and 0 otherwise. **The Harbor average is an item score.** To calculate the primary matched-pair score, collect each submitted JSON file under `<run>/<case-id>/answer.json` and run `python3 -m tracks.contracts score <run> --json`. Keep the answer key and pairing out of the participant workspace. A failed container or missing reward is an infrastructure error. Investigate it separately.
+
+The development checks load the generated verifier scripts with a reference and blank input. The eight case directories have also been loaded locally by Harbor 0.30.0. A Docker smoke test on the saturation case used a 512 MiB verifier with networking disabled and produced rewards of 1 and 0. This does not establish that Kaggle has accepted the tasks or that its infrastructure can run them.

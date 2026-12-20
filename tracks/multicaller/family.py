@@ -56,7 +56,11 @@ class Release:
         return range(total, upper + 1)
 
 
-RELEASES = {"old": Release(255, 256), "new": Release(251, 200)}
+RELEASES = {
+    "old": Release(255, 256),
+    "new": Release(251, 200),
+    "alternate": Release(252, 199),
+}
 
 
 def provider_source(version: str) -> str:
@@ -88,8 +92,17 @@ def client_source(name: str, threshold: int | None = None) -> str:
     )
 
 
-def reference_answer() -> dict:
+def reference_answer(version: str = "new") -> dict:
     """A positive CI control. Never export this to the participant."""
+    if version == "alternate":
+        return {
+            "repairs": {
+                "preview": {"threshold": 199, "witness": {"x": 99, "y": 100, "result": 200}},
+                "receipt": {"threshold": 199, "witness": {"x": 98, "y": 102, "result": 201}},
+            }
+        }
+    if version != "new":
+        raise ValueError("expected new or alternate")
     return {
         "repairs": {
             "bulk": {"threshold": 252, "witness": {"x": 128, "y": 124}},

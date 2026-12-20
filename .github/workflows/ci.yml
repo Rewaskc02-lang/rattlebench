@@ -22,6 +22,8 @@ jobs:
         run: python3 -m tests.contract_oracle
       - name: Audit public contract text and the three-value baseline
         run: python3 -m tests.contract_text_audit
+      - name: Compare the independent cutoff audit with the release grader
+        run: python3 -m tests.multicaller_audit > "$RUNNER_TEMP/cutoff-audit.json"
       - name: Exercise the command line without a model account
         run: |
           python3 -m rattlebench list

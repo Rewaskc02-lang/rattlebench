@@ -13,27 +13,29 @@ ANSWER_LIMIT = 4096
 SCHEMA = "rattlebench-multicaller/1"
 
 
-def assignment() -> dict[str, str]:
+def assignment(version: str = "new") -> dict[str, str]:
     files = {
         "instruction.md": Path(__file__).with_name("instruction.md").read_text(encoding="utf-8"),
         "answer.json": '{"repairs": {}}\n',
     }
-    for version, release in RELEASES.items():
-        files[f"provider-{version}.txt"] = release.contract() + ";\n"
+    if version not in ("new", "alternate"):
+        raise ValueError("expected new or alternate")
+    files["provider-old.txt"] = RELEASES["old"].contract() + ";\n"
+    files["provider-new.txt"] = RELEASES[version].contract() + ";\n"
     for name in CLIENTS:
         files[f"clients/{name}.rt"] = client_source(name)
     return files
 
 
-def fingerprint() -> str:
-    digest = sha256(json.dumps(assignment(), sort_keys=True).encode())
+def fingerprint(version: str = "new") -> str:
+    digest = sha256(json.dumps(assignment(version), sort_keys=True).encode())
     for filename in ("family.py", "grading.py"):
         digest.update(Path(__file__).with_name(filename).read_bytes())
     return digest.hexdigest()
 
 
-def prepare(directory: Path) -> None:
-    files = assignment()
+def prepare(directory: Path, version: str = "new") -> None:
+    files = assignment(version)
     directory.mkdir(parents=True, exist_ok=False)
     (directory / "clients").mkdir()
     for name, text in files.items():
@@ -41,10 +43,10 @@ def prepare(directory: Path) -> None:
             stream.write(text.encode())
 
 
-def check_assignment(directory: Path) -> None:
+def check_assignment(directory: Path, version: str = "new") -> None:
     if directory.is_symlink() or not directory.is_dir() or (directory / "clients").is_symlink():
         raise ValueError("expected a regular assignment directory")
-    for name, text in assignment().items():
+    for name, text in assignment(version).items():
         if name == "answer.json":
             continue
         path = directory / name
@@ -117,30 +119,30 @@ def coverage(client: Client, release: Release, threshold: int | None) -> Coverag
     return Coverage((client.max_x + 1) * (client.max_y + 1), broken, unresolved, unnecessary)
 
 
-def valid_witness(client: Client, witness: dict) -> bool:
+def valid_witness(client: Client, witness: dict, version: str = "new") -> bool:
     x, y = witness["x"], witness["y"]
     if not client.accepts(x, y):
         return False
-    new = RELEASES["new"]
+    new = RELEASES[version]
     if not new.accepts(x, y):
         return "result" not in witness
     return ("result" in witness and witness["result"] in new.outputs(x, y)
             and not client.permits(x, y, witness["result"]))
 
 
-def evaluate(repairs: dict) -> dict:
+def evaluate(repairs: dict, version: str = "new") -> dict:
     """Grade the entire release. A correct local edit never cancels an unnecessary edit."""
     outcomes = {}
     for name, client in CLIENTS.items():
         if coverage(client, RELEASES["old"], None).broken:
             raise RuntimeError(f"upstream task error: old release broke {name}")
         edit = repairs.get(name)
-        check = coverage(client, RELEASES["new"], edit["threshold"] if edit else None)
+        check = coverage(client, RELEASES[version], edit["threshold"] if edit else None)
         if not check.broken:
             status = "unnecessary_edit" if edit else "preserved"
         elif not edit:
             status = "missed"
-        elif not valid_witness(client, edit["witness"]):
+        elif not valid_witness(client, edit["witness"], version):
             status = "invalid_witness"
         elif check.unresolved:
             status = "incomplete_repair"
@@ -166,9 +168,9 @@ def evaluate(repairs: dict) -> dict:
     }
 
 
-def score(directory: Path) -> dict:
-    check_assignment(directory)
-    report = {"schema": SCHEMA, "benchmark_sha256": fingerprint()}
+def score(directory: Path, version: str = "new") -> dict:
+    check_assignment(directory, version)
+    report = {"schema": SCHEMA, "benchmark_sha256": fingerprint(version)}
     answer = directory / "answer.json"
     if answer.is_symlink() or not answer.is_file():
         return dict(report, status="invalid", score=0, diagnostic="expected a regular answer.json")
@@ -180,4 +182,4 @@ def score(directory: Path) -> dict:
         repairs = decode(raw)
     except (ValueError, RecursionError) as exc:
         return dict(report, status="invalid", score=0, diagnostic=str(exc))
-    return report | evaluate(repairs)
+    return report | evaluate(repairs, version)

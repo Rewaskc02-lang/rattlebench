@@ -1,4 +1,4 @@
-"""Exercise a complete upgrade and its two repairs using native Rattle builds."""
+"""Exercise two upgrades and their repairs using native Rattle builds."""
 
 from pathlib import Path
 
@@ -11,17 +11,22 @@ from tracks.multicaller.family import CLIENTS, client_source, provider_source, r
 def cases():
     # Independent expectations. A library upgrade may break an input requirement
     # or an output guarantee, while leaving other callers provable.
-    affected = {"bulk": "reserve-requires", "receipt": "returns-clause-rule1"}
-    fixes = reference_answer()["repairs"]
-    if set(fixes) != set(affected):
-        raise AssertionError("the repair set changed")
     for name in sorted(CLIENTS):
         yield "old", name, None, None
-        yield "new", name, None, affected.get(name)
-        if name in affected:
-            threshold = fixes[name]["threshold"]
-            yield "new", name, threshold, None
-            yield "new", name, threshold + 1, affected[name]
+    changes = {
+        "new": {"bulk": "reserve-requires", "receipt": "returns-clause-rule1"},
+        "alternate": {"preview": "returns-clause-rule1", "receipt": "returns-clause-rule1"},
+    }
+    for version, affected in changes.items():
+        fixes = reference_answer(version)["repairs"]
+        if set(fixes) != set(affected):
+            raise AssertionError(f"unexpected repair set for {version}")
+        for name in sorted(CLIENTS):
+            yield version, name, None, affected.get(name)
+            if name in affected:
+                threshold = fixes[name]["threshold"]
+                yield version, name, threshold, None
+                yield version, name, threshold + 1, affected[name]
 
 
 def stage(work: Path):

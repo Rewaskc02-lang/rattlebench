@@ -18,7 +18,7 @@ python3 -m tracks.multicaller prepare ../frames-01
 python3 -m tracks.multicaller score ../frames-01 --json
 ```
 
-This is a separate calibration scenario with its own score.
+For a stronger test, run `python3 -m tracks.multicaller prepare-pair ../blind-pair`. The same clients appear under two different release contracts. Give the two randomly named directories to independent sessions. Keep the parent manifest with the grader. Run `python3 -m tracks.multicaller score-pair ../blind-pair --json` after collecting both answers. The pair earns a point only if both releases pass.
 
 ## Try contract review without a compiler
 

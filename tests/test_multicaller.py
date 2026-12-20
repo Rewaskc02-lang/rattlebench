@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from tracks.multicaller.__main__ import main
+from tracks.multicaller.pair import prepare_pair, score_pair
 from tracks.multicaller.family import CLIENTS, RELEASES, client_source, provider_source, reference_answer
 from tracks.multicaller.grading import coverage, decode, evaluate, prepare, score
 
@@ -139,3 +140,96 @@ class InputTests(unittest.TestCase):
         alias.symlink_to(self.trial, target_is_directory=True)
         with self.assertRaises(ValueError):
             score(alias)
+
+
+class MatchedReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.trial = Path(tempfile.mkdtemp()) / "pair"
+        prepare_pair(self.trial)
+        self.manifest = self.trial / ".pair.json"
+        self.data = json.loads(self.manifest.read_text())
+        self.folders = {version: self.trial / alias
+                        for alias, version in self.data["assignments"].items()}
+
+    def submit(self, version, answer):
+        (self.folders[version] / "answer.json").write_text(json.dumps(answer))
+
+    def test_only_release_contract_differs(self):
+        self.assertEqual(set(self.folders), {"new", "alternate"})
+        for folder in self.folders.values():
+            self.assertRegex(folder.name, r"^[0-9a-f]{16}$")
+            self.assertEqual(json.loads((folder / "answer.json").read_text()), {"repairs": {}})
+            self.assertEqual({p.name for p in folder.iterdir()},
+                             {"instruction.md", "provider-old.txt", "provider-new.txt",
+                              "clients", "answer.json"})
+        first, second = self.folders["new"], self.folders["alternate"]
+        different = {p.name for p in first.rglob("*") if p.is_file() and
+                     p.read_bytes() != (second / p.relative_to(first)).read_bytes()}
+        self.assertEqual(different, {"provider-new.txt"})
+        with self.assertRaises(FileExistsError):
+            prepare_pair(self.trial)
+
+    def test_maximum_parity_shortcut_fails_the_pair(self):
+        # A policy that ignores the provider entirely wins the original assignment.
+        edits = {}
+        for name, client in CLIENTS.items():
+            total = client.max_x + client.max_y
+            if total % 2 == 0:
+                witness = {"x": client.max_x, "y": client.max_y}
+                if not client.slack:
+                    witness["result"] = total + 1
+                edits[name] = {"threshold": total, "witness": witness}
+        for version in self.folders:
+            self.submit(version, {"repairs": edits})
+        result = score_pair(self.trial)
+        self.assertEqual(result["releases_passed"], 1)
+        self.assertEqual(result["score"], 0)
+        self.assertEqual(result["results"][self.folders["new"].name]["score"], 1)
+        alt = result["results"][self.folders["alternate"].name]
+        self.assertEqual(alt["score"], 0)
+        self.assertEqual(alt["missed"], ["preview"])
+        self.assertEqual(alt["unnecessary_edits"], ["bulk"])
+        self.assertEqual(alt["clients"]["receipt"]["unresolved"], 2)
+
+    def test_alternate_uses_all_valid_witnesses(self):
+        answer = reference_answer("alternate")
+        answer["repairs"]["receipt"]["witness"] = {"x": 97, "y": 102, "result": 200}
+        result = evaluate(answer["repairs"], "alternate")
+        self.assertEqual(result["score"], 1)
+        self.assertEqual(result["clients"]["receipt"]["broken_before"], 3)
+        self.assertEqual(result["clients"]["preview"]["broken_before"], 1)
+
+    def test_reject_duplicate_release_and_invalid_paths(self):
+        for assignments in ({"0"*16: "new", "1"*16: "new"}, {"../x": "new", "1"*16: "alternate"}):
+            self.data["assignments"] = assignments
+            self.manifest.write_text(json.dumps(self.data))
+            with self.assertRaises(ValueError):
+                score_pair(self.trial)
+
+    def test_reject_replaced_release_and_missing_manifest(self):
+        with self.assertRaises(ValueError):
+            score_pair(self.trial.parent)
+        (self.folders["alternate"] / "provider-new.txt").write_text(
+            (self.folders["new"] / "provider-new.txt").read_text())
+        with self.assertRaises(ValueError):
+            score_pair(self.trial)
+
+    def test_alternate_answers_are_release_specific(self):
+        for version in self.folders:
+            self.submit(version, reference_answer("alternate"))
+        report = score_pair(self.trial)
+        self.assertEqual(report["releases_passed"], 1)
+        self.assertEqual(report["score"], 0)
+
+    def test_score_pair_command(self):
+        for version in self.folders:
+            self.submit(version, reference_answer(version))
+        for raw, status in ((None, 0), ("{", 1)):
+            if raw:
+                (self.folders["alternate"] / "answer.json").write_text(raw)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main(["score-pair", str(self.trial), "--json"]), status)
+            report = json.loads(out.getvalue())
+            self.assertEqual(report["schema"], "rattlebench-multicaller-pair/1")
+            self.assertEqual(report["score"], int(status == 0))
+            self.assertEqual(report["releases_total"], 2)

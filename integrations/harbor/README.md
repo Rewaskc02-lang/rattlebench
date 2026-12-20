@@ -1,0 +1,37 @@
+# Local Harbor export
+
+Use Python 3.11 or later from the RattleBench root. The exporter needs no Harbor installation or account. Choose a new destination.
+
+```sh
+python3 -m integrations.harbor ../tasks-01 --task headroom
+python3 -m integrations.harbor ../tasks-02 --suite ranges
+python3 -m integrations.harbor ../tasks-03
+```
+
+The final command exports all 25 exercises. Nothing is uploaded.
+
+## Bundle layout
+
+- `instruction.md` gives the assignment. The agent's image receives just the starter `/app/solution.rt` in its working directory.
+- `task.toml` declares a [separate verifier](https://docs.harborframework.com/tasks/verifier) and one [artifact](https://docs.harborframework.com/tasks/artifacts), `/app/solution.rt`.
+- `solution/solve.sh` writes the reference answer for the Harbor oracle. Keep this file outside the agent environment.
+- `tests/` contains the trusted starter, proof template, evaluator and verifier image. A verified answer earns 1. A missing or invalid submission or an open proof goal earns 0. A tool error leaves no reward. Review such runs before scoring.
+
+Use the bundles with reviewed, trusted code in isolated research environments. The evaluator needs x86-64 Linux with AVX2, 16 GiB memory and network access for initial Bazel dependencies. The development image includes Rattle. Its default verifier timeout is 30 minutes. Building each task in a cold sandbox can take substantially longer than the CLI's shared, trusted development cache.
+
+## Check compatibility
+
+The format targets [Harbor 1.4 task definitions](https://docs.harborframework.com/tasks/configuration). With the optional `harbor==0.30.0` package installed in a separate Python 3.12 environment, validate the generated directories from that environment:
+
+```python
+from pathlib import Path
+from harbor.models.task.task import Task
+
+for path in sorted(Path("../tasks-03").iterdir()):
+    task = Task(path.resolve())
+    assert task.config.verifier.environment_mode == "separate"
+```
+
+Run `python3 -m tests.harbor_smoke` in the RattleBench grading environment to exercise the exported grader against a trusted reference and negative control. This uses a Python subprocess and the real compiler. It does not start Harbor's orchestrator.
+
+The exports are intended for local experimentation. Kaggle hosting and machine compatibility have not been established. Do not expose the Rattle toolchain to unreviewed submissions.

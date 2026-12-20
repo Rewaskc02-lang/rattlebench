@@ -42,3 +42,5 @@ jobs:
         run: python3 -m rattlebench doctor
       - name: Verify references and reject incorrect solutions
         run: python3 -m tests.proofs
+      - name: Exercise the exported Harbor grader with trusted fixtures
+        run: python3 -m tests.harbor_smoke

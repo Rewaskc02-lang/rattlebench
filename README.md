@@ -117,6 +117,10 @@ The verifier stages each submission as a library in a content-addressed director
 
 The controls are public. These tasks are useful for practice and regression checks. They cannot establish an independent model ranking. See the [evaluation protocol](docs/protocol.md) for reporting guidance.
 
+## Export for Harbor
+
+Run `python3 -m integrations.harbor ../tasks-01` to export all 25 tasks for local evaluation. The [Harbor guide](integrations/harbor/README.md) covers task selection, separate verification and compatibility checks. The export does not submit anything to Kaggle.
+
 ## Development
 
 ```sh

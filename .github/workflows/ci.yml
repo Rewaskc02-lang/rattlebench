@@ -24,6 +24,8 @@ jobs:
         run: python3 -m tests.contract_text_audit
       - name: Compare the independent cutoff audit with the release grader
         run: python3 -m tests.multicaller_audit > "$RUNNER_TEMP/cutoff-audit.json"
+      - name: Audit the five window readers and the endpoint shortcut
+        run: python3 -m tracks.upgrade_windows controls --json > "$RUNNER_TEMP/window-audit.json"
       - name: Exercise the command line without a model account
         run: |
           python3 -m rattlebench list

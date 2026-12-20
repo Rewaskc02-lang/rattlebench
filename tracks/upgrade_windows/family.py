@@ -24,7 +24,7 @@ READERS = {
     "archive": Reader(30, 4, 8, 4, 64, 208),
     "captions": Reader(38, 3, 6, 2, 94, 200),
     "markers": Reader(30, 4, 8, 0, 128, 168),
-    "samples": Reader(40, 3, 6, 1, 118, 178),
+    "samples": Reader(40, 3, 6, 1, 120, 178),
     "timeline": Reader(49, 4, 5, 2, 95, 193),
 }
 
@@ -87,13 +87,13 @@ def _position(ranges: list[list[int]] | None) -> str:
 
 def client_source(name: str, ranges: list[list[int]] | None = None) -> str:
     client = READERS[name]
-    offset = f"record * {client.stride} + lane + {client.base}"
+    offset = f"row * {client.stride} + lane + {client.base}"
     low, high = client.first, client.second
     return (
         "use provider::seek;\n\n"
         "#[total]\n"
-        "pub fn client(record: u8, lane: u8) -> u8\n"
-        f"    requires {{ record ≤ {client.last_record} × lane ≤ {client.last_lane} }}\n"
+        "pub fn client(row: u8, lane: u8) -> u8\n"
+        f"    requires {{ row ≤ {client.last_record} × lane ≤ {client.last_lane} }}\n"
         f"    ensures rule1 {{ {offset} < {low} → result ≡ 0 }}\n"
         f"    ensures rule2 {{ {low} ≤ {offset} → {offset} < {high} → result ≡ 1 }}\n"
         f"    ensures rule3 {{ {high} ≤ {offset} → result ≡ 2 }}\n"
@@ -111,8 +111,8 @@ def reference_answer(version: str) -> dict:
         raise ValueError("expected one of the two proposed releases")
     repairs = {
         "samples": {
-            "ranges": [[115, 117], [175, 177]],
-            "witnesses": [{"record": 19, "lane": 1, "offset": 116, "result": 118}],
+            "ranges": [[117, 118], [175, 177]],
+            "witnesses": [{"record": 19, "lane": 3, "offset": 118, "result": 120}],
         },
         "timeline": {
             "ranges": ([[93, 94], [190, 191], [249, 251]] if version == "new" else

@@ -8,6 +8,31 @@ Give a coding agent a small [Rattle](https://github.com/anthropics/rattle) funct
 
 **Bring your own agent.** The grader calls no model API, needs no model credentials and uploads no results. You can also solve the tasks by hand. This independent pilot measures implementation under a fixed automatic proof tactic. A separate [proof-repair pilot](tracks/repair/README.md) tests one handwritten AnTT proof. Its result is reported independently.
 
+## What you can measure
+
+| Task | What an agent submits | How to grade |
+| --- | --- | --- |
+| [Byte windows](tracks/upgrade_windows/) | Minimal repair ranges and witnesses across five library consumers | Python, 880 valid calls per release |
+| [Frame reservation](tracks/multicaller/) | Per-client cutoffs and counterexamples | Python, 52,422 valid calls per release |
+| [Contract review](tracks/contracts/) | A release decision or a witness for each of 16 cases | Python, eight matched pairs |
+| [Implementation](#try-one-implementation-task) | Function bodies for 25 unsigned arithmetic tasks | Rattle and AnTT |
+| [Proof repair](tracks/repair/) | A repaired handwritten proof term | Rattle and AnTT |
+
+Each track measures a separate capability. Public examples are useful for development. Keep private evaluation cases outside this checkout.
+
+## Review five readers after a library change
+
+Five callers translate a record and a lane to a byte address. One library starts allowing padding and stops accepting some requests. An agent has to identify the readers whose guarantees no longer follow, supply counterexamples and repair only the affected calls. A safe answer that needlessly bypasses the library also fails.
+
+```sh
+python3 -m tracks.upgrade_windows prepare-pair ../windows-01
+# Give each randomly named subfolder to a fresh session. Keep the root manifest private.
+# Return each answer.json to its own folder.
+python3 -m tracks.upgrade_windows score-pair ../windows-01 --json
+```
+
+Run `python3 -m tracks.upgrade_windows controls` to audit both releases without a model or compiler. The [exercise guide](tracks/upgrade_windows/README.md) explains how an endpoint-only check misses two unsafe calls. The finite grader accepts different valid witnesses and equivalent intervals. Separate native controls compile the reviewed fixtures.
+
 ## Repair a dependency upgrade
 
 [Frame reservation](tracks/multicaller/README.md) is a four-client exercise. Identify which callers lose guarantees, supply counterexamples and repair just those calls. The offline grader checks every admitted input across the four clients. The native workflow compiles reference repairs and deliberately incorrect alternatives.
@@ -31,6 +56,8 @@ python3 -m tracks.contracts score ../review-01
 ```
 
 The scorer works offline with Python 3.11+. The primary score counts complete pairs. The 25 implementation tasks and proof-repair pilot are scored separately.
+
+To measure repeatability, [score multiple prepared rounds](tracks/contracts/README.md#measure-consistency-across-trials). The calculator reports how often one attempt succeeds, which pairs pass at least once, and which pass every time. It never combines partial answers across rounds.
 
 ## Try one implementation task
 

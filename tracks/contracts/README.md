@@ -70,3 +70,24 @@ The Python predicates and Rattle clauses are separately written. Matching counts
 This is a public development set with predictable cases. Do not interpret these 16 items as a general model ranking. For a serious evaluation, hold out entirely new task families and keep related variants together. Compare equivalent wording, exact copies, stronger guarantees, irrelevant edits and subtle regressions. Publish uncertainty at the family level.
 
 [Guarantee Lab](https://github.com/trapperl/guarantee-lab/tree/main/v10/trial) studies agent review of changes to verified software. [Rattle Diff](https://github.com/MacHatter1/rattle-diff) identifies contract differences. [Contract refinement in Rattle](https://github.com/anthropics/rattle/issues/90) motivates the compatibility check. [ProofBench](https://github.com/archit15singh/proofbench) addresses repair of proof expressions. [Overclaim](https://github.com/h-a-forster/overclaim) and [ClaimCheck](https://github.com/clickmind/claimcheck) examine claims against other forms of evidence. Our small experiment asks which obligations cross a library boundary and requires executable checks of rejection witnesses.
+
+## Measure consistency across trials
+
+Prepare a fresh round with `python3 -m tracks.contracts prepare DIR` for each attempt. Use identical prompts, agent settings, tools and resource limits. Start a new context for every case. Do not feed results from one attempt into another. Keep the manifest and all original assignments with the grader. After collecting the answers, pass the round folders in chronological order.
+
+```sh
+python3 -m tracks.contracts.repeats ../round-1 ../round-2 ../round-3
+```
+
+This returns JSON. For three rounds of eight pairs, the denominators are as follows.
+
+| Field | Meaning | Denominator |
+| --- | --- | --- |
+| `first_round` | Pairs solved in round one | 8 pairs |
+| `pass@1` | Average single-attempt success across rounds | 24 paired attempts |
+| `pass@3` | Pairs solved in at least one round | 8 pairs |
+| `pass^3` | Pairs solved every round | 8 pairs |
+
+A pair must pass in a single round. Two half-solutions in different rounds earn no credit. The last two field names reflect the supplied round count. They are omitted for just one round. The output includes per-pair counts and per-round missing, invalid and decision-error totals. Count unanswered or malformed participant replies as failures. Resolve infrastructure problems before scoring and document them separately.
+
+The calculator rejects unbound folders, changed assignments and repeated paths. It cannot establish who produced the answers or whether they were independent. Report the full number of rounds and all failures. A best-of-three score assumes access to a way of selecting a correct response. [Anthropic’s evaluation guide](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) discusses this distinction.

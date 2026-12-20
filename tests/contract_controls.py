@@ -11,6 +11,11 @@ from hashlib import sha256
 def stage(name: str, work: Path) -> tuple[str, str]:
     case = CASES[name]
     provider, client = provider_source(case), consumer_source(case)
+    return stage_sources(provider, client, work)
+
+
+def stage_sources(provider: str, client: str, work: Path) -> tuple[str, str]:
+    """Compile two reviewed crates through their public interfaces."""
     digest = sha256((provider + "\0" + client).encode()).hexdigest()
     package = f"contracts/{digest}"
     rule = 'load("@rattle//bazel:rules.bzl", "rattle_library")\n\n'

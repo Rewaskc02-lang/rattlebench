@@ -42,6 +42,13 @@ def expression(path: Path) -> str:
     if len(data) > LIMIT:
         raise InvalidAnswer("answer exceeds 2 KiB")
     text = data.decode("utf-8").strip()
+    # The checked-in reference carries source attribution outside the expression.
+    header = (
+        "-- SPDX-License-Identifier: Apache-2.0\n"
+        "-- Copyright 2026 Anthropic PBC\n"
+        "-- Adapted from the Rattle guide for an earlier-deadline exercise. See NOTICE.\n"
+    )
+    text = text.removeprefix(header)
     if not text:
         raise InvalidAnswer("provide one proof expression")
     tokens = TOKEN.findall(text)

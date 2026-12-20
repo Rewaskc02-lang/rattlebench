@@ -23,6 +23,9 @@ def export_review(destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=False)
     for name, case in sorted(cases.CASES.items()):
         folder = destination / name
+        folder.mkdir()
+        for file in ("LICENSE", "NOTICE"):
+            shutil.copyfile(Path(__file__).resolve().parents[2] / file, folder / file)
         write(folder / "task.toml", f'''schema_version = "1.4"
 artifacts = ["/app/answer.json"]
 

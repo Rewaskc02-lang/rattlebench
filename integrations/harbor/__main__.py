@@ -52,6 +52,8 @@ workdir = "/app"
 
 def export_task(task: str, suite: str, target: Path, image: str) -> None:
     target.mkdir()
+    for file in ("LICENSE", "NOTICE"):
+        shutil.copyfile(ROOT / file, target / file)
     source = starter(task)
     write(target / "task.toml", configuration(task, suite))
     write(target / "instruction.md", prompt(task))

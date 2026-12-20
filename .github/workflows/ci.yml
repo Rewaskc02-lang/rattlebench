@@ -52,3 +52,5 @@ jobs:
         run: python3 -m tests.repair_controls
       - name: Check paired release contracts and downstream callers
         run: python3 -m tests.contract_controls
+      - name: Check the four-client upgrade and minimal repair controls
+        run: python3 -m tests.multicaller_controls

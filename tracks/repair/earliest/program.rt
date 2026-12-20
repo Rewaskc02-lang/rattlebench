@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Anthropic PBC
+// Adapted from the Rattle guide for an earlier-deadline exercise. See NOTICE.
 #[total]
 pub fn earliest(first: u16, second: u16) -> u16
     ensures { result ≡ specs.earlier first second }

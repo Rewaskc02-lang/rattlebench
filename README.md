@@ -1,3 +1,5 @@
+<a href="https://github.com/rattle-stack"><img src=".github/brand/rattlestack.png" width="88" height="88" alt="RattleStack"></a>
+
 # RattleBench
 
 [![Proof controls and runner tests](https://github.com/rattle-stack/rattlebench/actions/workflows/ci.yml/badge.svg)](https://github.com/rattle-stack/rattlebench/actions/workflows/ci.yml)
@@ -5,6 +7,18 @@
 Give a coding agent a small [Rattle](https://github.com/anthropics/rattle) function with a fixed contract. Have it fill in the body. Check the answer with Rattle and AnTT, then export a local score.
 
 **Bring your own agent.** The grader calls no model API, needs no model credentials and uploads no results. You can also solve the tasks by hand. This independent pilot measures implementation under a fixed automatic proof tactic. A separate [proof-repair pilot](tracks/repair/README.md) tests one handwritten AnTT proof. Its result is reported independently.
+
+## Repair a dependency upgrade
+
+[Frame reservation](tracks/multicaller/README.md) is a four-client exercise. Identify which callers lose guarantees, supply counterexamples and repair just those calls. The offline grader checks every admitted input across the four clients. The native workflow compiles reference repairs and deliberately incorrect alternatives.
+
+```sh
+python3 -m tracks.multicaller prepare ../frames-01
+# Give the new folder to an agent. Review its answer.json.
+python3 -m tracks.multicaller score ../frames-01 --json
+```
+
+This is a separate calibration scenario with its own score.
 
 ## Try contract review without a compiler
 
@@ -153,3 +167,7 @@ python3 -m tests.proofs         # all reference and negative controls on Linux
 ```
 
 Each task has a plain-language prompt, a starter contract and two control fixtures. The negative control must leave an open proof goal. A broken build environment fails the check.
+
+## License
+
+The code and public examples in this repository are available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. The Rattle toolchain and referenced container images retain their own terms.

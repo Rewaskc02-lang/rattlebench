@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Copyright 2026 Anthropic PBC
+-- Adapted from the Rattle guide for an earlier-deadline exercise. See NOTICE.
 elim known.if-first-second.branch [
   inl before ↦ grind_qf
 | inr after ↦ grind_qf

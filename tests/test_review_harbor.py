@@ -20,6 +20,9 @@ class ReviewHarborTests(unittest.TestCase):
         for name in CASES:
             with self.subTest(name=name):
                 folder = out / name
+                for file in ("LICENSE", "NOTICE"):
+                    root = Path(__file__).resolve().parents[1]
+                    self.assertEqual((folder / file).read_bytes(), (root / file).read_bytes())
                 data = tomllib.loads((folder / "task.toml").read_text())
                 self.assertEqual(data["artifacts"], ["/app/answer.json"])
                 self.assertEqual(data["verifier"]["environment"]["network_mode"], "no-network")

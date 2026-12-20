@@ -58,7 +58,7 @@ python3 -m tests.contract_controls
 
 The first three commands are local Python checks. The last requires the pinned Rattle environment.
 
-1. Unit tests reject empty, malformed and out-of-range answers, test alternative witnesses and check both constant policies. They verify that implementation bodies and caller source are identical inside a pair.
+1. Unit tests reject empty, malformed and out-of-range answers, test alternative witnesses and check both constant policies. They check that each pair preserves the implementation body and varies only one side of the contract boundary.
 2. The finite model checker enumerates all byte input pairs and, for inputs in scope, all byte results. It checks non-vacuity and compares the resulting labels with the answer key.
 3. An independent parser evaluates the exact displayed clauses as sets of allowed byte results and compares the labels, gap counts and example witnesses. It also runs the three-value shortcut. This supports only the restricted notation used here.
 4. Rattle builds each library and then its separate client. The expected controls require successful library builds in both cases, a successful consumer build on the compatible side, and the specific input or output obligation to remain open on the incompatible side. A missing toolchain is a failure of the experiment. A proof failure alone would not establish a semantic mismatch. The independent witness check is necessary.

@@ -18,6 +18,8 @@ class HarborTests(unittest.TestCase):
         for name in catalog():
             with self.subTest(task=name):
                 task = out / name
+                for file in ("LICENSE", "NOTICE"):
+                    self.assertEqual((task / file).read_bytes(), (ROOT / file).read_bytes())
                 config = tomllib.loads((task / "task.toml").read_text())
                 self.assertEqual(config["artifacts"], ["/app/solution.rt"])
                 self.assertEqual(config["verifier"]["environment_mode"], "separate")

@@ -20,6 +20,8 @@ jobs:
         run: python3 -m unittest discover -v
       - name: Exhaustively check finite contract models
         run: python3 -m tests.contract_oracle
+      - name: Audit public contract text and the three-value baseline
+        run: python3 -m tests.contract_text_audit
       - name: Exercise the command line without a model account
         run: |
           python3 -m rattlebench list

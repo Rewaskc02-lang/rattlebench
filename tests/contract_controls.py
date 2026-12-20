@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from rattlebench.diagnostics import open_goals
 from rattlebench.engine import ROOT, TEMPLATES, build_target, put_once
 from tracks.contracts.cases import CASES, consumer_source, provider_source
 from hashlib import sha256
@@ -33,12 +34,21 @@ def main():
         for label, want in ((library, "verified"), (consumer, expected)):
             result = build_target(label, work)
             print(f"{name}/{label.split(':')[-1]} expected {want}, got {result.status}", flush=True)
-            if result.status != want:
+            correct_goal = True
+            if want == "unproved":
+                obligation = (case.pair.name + "-requires"
+                              if case.decision == "input_gap" else "returns-clause-rule1")
+                names = {goal["name"] for goal in open_goals(result.log)}
+                correct_goal = names == {obligation}
+                print(f"  expected {obligation}, found {sorted(names)}", flush=True)
+            if result.status != want or not correct_goal:
                 failures.append(label)
                 print(result.log, flush=True)
     if failures:
         raise SystemExit(f"{len(failures)} unexpected contract check outcomes")
-    print("8/8 providers verified, 4/4 compatible clients verified, 4/4 incompatible clients rejected")
+    safe = sum(case.decision == "reuse" for case in CASES.values())
+    print(f"{len(CASES)} providers verified, {safe} compatible clients verified, "
+          f"{len(CASES) - safe} incompatible clients rejected on their intended goals")
 
 
 if __name__ == "__main__":

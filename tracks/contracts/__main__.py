@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 
+from .manifest import validate_manifest, write_manifest
 from .cases import CASES, PAIRS, consumer_source, signature
 
 
@@ -18,15 +19,15 @@ Treat the library body as unavailable. This is a review of exported guarantees.
 
 Inputs x, y and the return value are integers from 0 through 255. Addition in a
 contract is mathematical. Each requires is an assumption. Each ensures is a
-guarantee, and → is implication. No requires means every input is allowed.
+guarantee. Read × as conjunction, → as implication and % as remainder. No requires means every input is allowed.
 
-Write one strict JSON object in answer.json. Use precisely one of these formats:
+Write one strict JSON object in answer.json. Choose the exact field set below.
+X, Y and R stand for unsigned decimal integers that you must supply.
 
 - {"decision":"reuse"} if the client's valid inputs are accepted and every
   result permitted by the library satisfies the client.
-- {"decision":"input_gap","x":0,"y":0} if a valid client input is excluded.
-  Replace the example values with an actual witness.
-- {"decision":"output_gap","x":0,"y":0,"result":0} if both accept the input but
+- {"decision":"input_gap","x":X,"y":Y} if a valid client input is excluded.
+- {"decision":"output_gap","x":X,"y":Y,"result":R} if both accept the input but
   the library permits a result the client forbids. Supply your own witness.
 
 A permitted result need not be the actual implementation's output. An input gap
@@ -45,13 +46,26 @@ def assignment(name: str) -> dict[str, str]:
     }
 
 
+def fingerprint() -> str:
+    digest = sha256()
+    for filename in ("cases.py", "__main__.py", "manifest.py"):
+        digest.update(Path(__file__).with_name(filename).read_bytes())
+    return digest.hexdigest()
+
+
+def assignments() -> dict[str, dict[str, str]]:
+    return {name: assignment(name) for name in sorted(CASES)}
+
+
 def prepare(destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=False)
-    for name in sorted(CASES):
+    tasks = assignments()
+    for name, files in tasks.items():
         folder = destination / name
         folder.mkdir()
-        for file, text in assignment(name).items():
+        for file, text in files.items():
             (folder / file).write_text(text, encoding="utf-8")
+    write_manifest(destination, tasks, fingerprint())
 
 
 def unique_keys(pairs):
@@ -91,17 +105,19 @@ def correct(name: str, answer: dict) -> bool:
     if case.decision == "reuse":
         return True
     x, y = answer["x"], answer["y"]
-    if not case.pair.caller.accepts(x, y):
+    if not case.caller.accepts(x, y):
         return False
     if case.decision == "input_gap":
         return not case.provider.accepts(x, y)
     r = answer["result"]
     return (case.provider.accepts(x, y) and case.provider.permits(x, y, r)
-            and not case.pair.caller.permits(x, y, r))
+            and not case.caller.permits(x, y, r))
 
 
 def score(directory: Path) -> dict:
     """Pair credit requires both the compatible case and its near miss."""
+    identity = fingerprint()
+    bound = validate_manifest(directory, assignments(), identity)
     outcomes = {}
     for name in sorted(CASES):
         path = directory / name / "answer.json"
@@ -123,12 +139,13 @@ def score(directory: Path) -> dict:
             outcomes[name] = "wrong_gap_or_witness"
 
     pairs = {p.name: outcomes[p.good_id] == outcomes[p.bad_id] == "correct" for p in PAIRS}
-    fingerprint = sha256()
-    for filename in ("cases.py", "__main__.py"):
-        fingerprint.update(Path(__file__).with_name(filename).read_bytes())
     return {
         "schema": "rattlebench-contract-review/1",
-        "benchmark_sha256": fingerprint.hexdigest(),
+        "benchmark_sha256": identity,
+        "assignment_check": "matched" if bound else "unbound",
+        "valid_decisions": sum(v not in ("missing", "invalid") for v in outcomes.values()),
+        "missing": list(outcomes.values()).count("missing"),
+        "invalid": list(outcomes.values()).count("invalid"),
         "pairs_passed": sum(pairs.values()),
         "pairs_total": len(pairs),
         "cases_passed": list(outcomes.values()).count("correct"),
@@ -157,11 +174,14 @@ def main(argv=None):
         if not args.directory.is_dir() or args.directory.is_symlink():
             parser.error("expected an existing assignment directory")
         report = score(args.directory)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
     if args.json:
         print(json.dumps(report))
     else:
+        print(f"Assignment files: {report['assignment_check']} · "
+              f"{report['valid_decisions']} valid decisions · "
+              f"{report['missing']} missing · {report['invalid']} invalid")
         for name, status in report["outcomes"].items():
             print(f"{name:12} {status}")
         print(f"{report['pairs_passed']}/{report['pairs_total']} pairs, "

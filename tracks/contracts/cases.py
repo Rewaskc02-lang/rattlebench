@@ -22,6 +22,7 @@ class Pair:
     good_id: str
     bad_id: str
     witness: tuple[int, ...]
+    changed_caller: Contract | None = None
 
 
 def any_input(x, y):
@@ -34,6 +35,12 @@ def exact_remaining(x, y, result):
 
 def exact_sum(x, y, result):
     return x + y == result
+
+
+PACKET = Contract("x + y ≤ 251", ("result ≡ x + y",), lambda x, y: x + y <= 251, exact_sum)
+QUEUE = Contract("x ≤ 1 × y ≤ 1", ("result ≤ x", "x ≡ 1 → y ≡ 0 → result ≡ 1"),
+                 lambda x, y: x <= 1 and y <= 1,
+                 lambda x, y, r: r <= x and (x != 1 or y != 0 or r == 1))
 
 
 PAIRS = (
@@ -71,6 +78,52 @@ PAIRS = (
                  lambda x, y, r: (x >= y or x + r == y) and (y >= x or x == y + r)),
         "cedar", "mica", (8, 8, 1),
     ),
+    # A padded tensor row has 12 logical bytes and 16 bytes of physical stride.
+    Pair(
+        "load_offset", "x * 16 + y",
+        Contract("x < 16 × y ≤ 8", ("result + 4 ≤ x * 16 + 12",),
+                 lambda x, y: x < 16 and y <= 8, lambda x, y, r: r + 4 <= x * 16 + 12),
+        Contract("x < 16 × y ≤ 8",
+                 ("x * 16 ≤ result", "result + 4 ≤ x * 16 + 16",
+                  "x * 16 + y + 8 ≤ 256 → result ≡ x * 16 + y"),
+                 lambda x, y: x < 16 and y <= 8,
+                 lambda x, y, r: x * 16 <= r <= x * 16 + 12 and
+                 (x * 16 + y + 8 > 256 or r == x * 16 + y)),
+        Contract("x < 16 × y ≤ 8",
+                 ("x * 16 ≤ result", "result + 4 ≤ x * 16 + 16",
+                  "x * 16 + y + 8 < 256 → result ≡ x * 16 + y"),
+                 lambda x, y: x < 16 and y <= 8,
+                 lambda x, y, r: x * 16 <= r <= x * 16 + 12 and
+                 (x * 16 + y + 8 >= 256 or r == x * 16 + y)),
+        "marble", "fern", (15, 8, 249),
+    ),
+    # A 16-bit audio sample may straddle two chunks.
+    Pair(
+        "pcm_size", "x + y",
+        Contract("x + y ≤ 255 × (x + y) % 2 ≡ 0", ("result ≡ x + y",),
+                 lambda x, y: x + y <= 255 and (x + y) % 2 == 0, exact_sum),
+        Contract("x + y < 256", ("result ≡ x + y",), lambda x, y: x + y < 256, exact_sum),
+        Contract("x + y < 256 × x % 2 ≡ 0 × y % 2 ≡ 0", ("result ≡ x + y",),
+                 lambda x, y: x + y < 256 and x % 2 == 0 and y % 2 == 0, exact_sum),
+        "moss", "coral", (1, 1),
+    ),
+    # The same provider can be sufficient for one caller but not another.
+    Pair(
+        "packet_size", "x + y",
+        Contract("x ≤ 125 × y ≤ 126", ("result ≡ x + y",),
+                 lambda x, y: x <= 125 and y <= 126, exact_sum),
+        PACKET, PACKET, "hazel", "slate", (126, 126),
+        changed_caller=Contract("x ≤ 126 × y ≤ 126", ("result ≡ x + y",),
+                                lambda x, y: x <= 126 and y <= 126, exact_sum),
+    ),
+    Pair(
+        "dispatch", "if x == 1 { if y == 0 { 1 } else { 0 } } else { 0 }",
+        Contract("x + y ≤ 1", ("result + y ≤ 1",),
+                 lambda x, y: x + y <= 1, lambda x, y, r: r + y <= 1),
+        QUEUE, QUEUE, "poppy", "elm", (1, 1, 1),
+        changed_caller=Contract("x ≤ 1 × y ≤ 1", ("result + y ≤ 1",),
+                                lambda x, y: x <= 1 and y <= 1, lambda x, y, r: r + y <= 1),
+    ),
 )
 
 
@@ -79,6 +132,12 @@ class Case:
     pair: Pair
     provider: Contract
     decision: str
+
+    @property
+    def caller(self) -> Contract:
+        if self.decision != "reuse" and self.pair.changed_caller is not None:
+            return self.pair.changed_caller
+        return self.pair.caller
 
 
 CASES = {}
@@ -102,5 +161,5 @@ def provider_source(case: Case) -> str:
 
 
 def consumer_source(case: Case) -> str:
-    head = signature("client", case.pair.caller)
+    head = signature("client", case.caller)
     return f"use provider::{case.pair.name};\n\n{head}\n{{\n    {case.pair.name}(x, y)\n}}\n"

@@ -8,7 +8,7 @@ Give a coding agent a small [Rattle](https://github.com/anthropics/rattle) funct
 
 ## Try contract review without a compiler
 
-[Contract review](tracks/contracts/README.md) is an eight-case experiment. A library passes its own verification. Can an agent decide whether a separate caller can rely on its guarantees? Blocking a release requires a concrete input or output that exposes the gap.
+[Contract review](tracks/contracts/README.md) is a 16-case experiment. A library passes its own verification. Can an agent decide whether a separate caller can rely on its guarantees? Blocking a release requires a concrete input or output that exposes the gap.
 
 ```sh
 python3 -m tracks.contracts prepare ../review-01

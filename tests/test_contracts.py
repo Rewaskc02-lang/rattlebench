@@ -26,31 +26,35 @@ class ContractTests(unittest.TestCase):
             witness = dict(zip(("x", "y", "result"), pair.witness))
             self.write(pair.bad_id, {"decision": CASES[pair.bad_id].decision, **witness})
         report = score(self.trial)
-        self.assertEqual(report["cases_passed"], 8)
-        self.assertEqual(report["pairs_passed"], 4)
+        self.assertEqual(report["cases_passed"], len(CASES))
+        self.assertEqual(report["pairs_passed"], len(PAIRS))
         self.assertEqual(report["false_clearances"], 0)
 
     def test_approve_everything_fails_all_pairs(self):
         for name in CASES:
             self.write(name, {"decision": "reuse"})
         report = score(self.trial)
-        self.assertEqual(report["cases_passed"], 4)
+        self.assertEqual(report["cases_passed"], len(PAIRS))
         self.assertEqual(report["pairs_passed"], 0)
-        self.assertEqual(report["false_clearances"], 4)
+        self.assertEqual(report["false_clearances"], len(PAIRS))
 
     def test_block_everything_fails_all_pairs(self):
         for name in CASES:
             self.write(name, {"decision": "input_gap", "x": 1, "y": 1})
         report = score(self.trial)
         self.assertEqual(report["pairs_passed"], 0)
-        self.assertEqual(report["unnecessary_blocks"], 4)
+        self.assertEqual(report["unnecessary_blocks"], len(PAIRS))
 
-    def test_identical_caller_and_implementation_in_both_cases(self):
+    def test_identical_body_and_one_contract_changes(self):
         for pair in PAIRS:
             a, b = CASES[pair.good_id], CASES[pair.bad_id]
-            self.assertEqual(consumer_source(a), consumer_source(b))
+            if pair.changed_caller is not None:
+                self.assertNotEqual(consumer_source(a), consumer_source(b))
+                self.assertEqual(provider_source(a), provider_source(b))
+            else:
+                self.assertEqual(consumer_source(a), consumer_source(b))
+                self.assertNotEqual(provider_source(a), provider_source(b))
             self.assertEqual(provider_source(a).split("\n{\n")[1], provider_source(b).split("\n{\n")[1])
-            self.assertNotEqual(provider_source(a), provider_source(b))
             self.assertNotEqual(*[stage(n, self.work / "staging") for n in (pair.good_id, pair.bad_id)])
 
     def test_correct_label_with_false_witness_rejected(self):
@@ -80,4 +84,24 @@ class ContractTests(unittest.TestCase):
         empty.mkdir()
         report = score(empty)
         self.assertEqual(set(report["outcomes"].values()), {"missing"})
-        self.assertEqual(report["pairs_total"], 4)
+        self.assertEqual(report["pairs_total"], len(PAIRS))
+
+    def test_manifest_validation_before_scoring(self):
+        report = score(self.trial)
+        self.assertEqual(report["assignment_check"], "matched")
+        self.assertEqual(report["invalid"], len(CASES))
+        self.assertEqual(report["valid_decisions"], 0)
+        (self.trial / "cedar" / "client.rt").write_text("modified")
+        with self.assertRaises(ValueError):
+            score(self.trial)
+
+    def test_imports_marked_unbound(self):
+        parent = self.work / "imported"
+        parent.mkdir()
+        report = score(parent)
+        self.assertEqual(report["missing"], len(CASES))
+        self.assertEqual(report["assignment_check"], "unbound")
+
+    def test_prompt_does_not_give_a_passing_witness(self):
+        text = (self.trial / "juniper" / "instruction.md").read_text()
+        self.assertNotIn('"x":0', text)

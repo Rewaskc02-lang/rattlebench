@@ -70,7 +70,7 @@ COPY answer.json client.rt provider.txt /app/
         base = Path(cases.__file__).parent
         package = tests / "tracks/contracts"
         package.mkdir()
-        for file in ("__init__.py", "__main__.py", "cases.py"):
+        for file in ("__init__.py", "__main__.py", "cases.py", "manifest.py"):
             shutil.copyfile(base / file, package / file)
         shutil.copyfile(Path(__file__).with_name("review_grade.py"), tests / "grade.py")
 

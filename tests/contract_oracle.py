@@ -4,7 +4,7 @@ from tracks.contracts.cases import CASES, Case
 
 
 def audit(case: Case) -> tuple[str, int, int]:
-    caller, provider = case.pair.caller, case.provider
+    caller, provider = case.caller, case.provider
     input_gaps = output_gaps = 0
     allowed = 0
     for x in range(256):
@@ -38,7 +38,7 @@ def main():
               f"inputs with an output gap = {outputs}", flush=True)
         if decision != case.decision:
             raise SystemExit(f"Inconsistent label on {name}")
-    print("All eight finite contract models agree with the answer key.")
+    print(f"All {len(CASES)} finite contract models agree with the answer key.")
 
 
 if __name__ == "__main__":

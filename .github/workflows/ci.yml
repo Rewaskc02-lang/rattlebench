@@ -9,20 +9,36 @@ permissions:
   contents: read
 
 jobs:
+  runner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test scoring, task isolation and input validation
+        run: python3 -m unittest discover -v
+      - name: Exercise the command line without a model account
+        run: |
+          python3 -m rattlebench list
+          python3 -m rattlebench prepare "$RUNNER_TEMP/trial"
+          test "$(find "$RUNNER_TEMP/trial" -name solution.rt | wc -l)" -eq 25
+
   proofs:
+    needs: runner
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Test scoring and input validation
-        run: python3 -m unittest discover -v
       - name: Install pinned community build of Rattle
         uses: rattle-tools/setup-rattle@04c1b83591a5d5435658aaa8b92043b7b97a53cb
         with:
           version: '0.1.0'
           sha256: 94dc2f19f27feeee0e90350d67dbfc0f532b18d9d28e5c50a3641145bb983963
           cache: 'false'
+      - name: Check the native Linux toolchain
+        run: python3 -m rattlebench doctor
       - name: Verify references and reject incorrect solutions
         run: python3 -m tests.proofs

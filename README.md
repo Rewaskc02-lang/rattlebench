@@ -4,7 +4,7 @@
 
 Give a coding agent a small [Rattle](https://github.com/anthropics/rattle) function with a fixed contract. Have it fill in the body. Check the answer with Rattle and AnTT, then export a local score.
 
-**Bring your own agent.** The grader calls no model API, needs no model credentials and uploads no results. You can also solve the tasks by hand. This independent pilot measures implementation under a fixed automatic proof tactic. It does not measure handwritten proof generation.
+**Bring your own agent.** The grader calls no model API, needs no model credentials and uploads no results. You can also solve the tasks by hand. This independent pilot measures implementation under a fixed automatic proof tactic. Handwritten proof generation is outside this pilot.
 
 ## Try one task
 
@@ -36,6 +36,7 @@ The caller promises that the counter is within its limit. The answer must accoun
 Review the answer. In the [Linux environment](#verification-environment), run:
 
 ```sh
+python3 -m rattlebench doctor
 python3 -m rattlebench verify headroom
 python3 -m rattlebench verify headroom --json
 ```
@@ -47,27 +48,57 @@ python3 -m rattlebench start headroom --out trials/run-02/headroom
 python3 -m rattlebench verify headroom trials/run-02/headroom/solution.rt
 ```
 
-## The pilot suite
+## Run a suite
 
-| Task | What the implementation must handle |
-| --- | --- |
-| [Headroom](tasks/headroom/starter.rt) | A caller-provided bound and an exact result |
-| [Unsigned distance](tasks/distance/starter.rt) | Both argument orders and equality |
-| [Bounded addition](tasks/bounded-add/starter.rt) | Saturation without overflowing an intermediate byte |
-| [Clamp](tasks/clamp/starter.rt) | Values below, inside and above a closed interval |
-| [Median](tasks/median/starter.rt) | Six orderings, including ties |
+```sh
+python3 -m rattlebench list --suite buffers
+python3 -m rattlebench prepare ../trial-01 --suite buffers
+# Let the agent solve the five assignments in separate folders, then review.
+python3 -m rattlebench score ../trial-01 --suite buffers --json
+```
 
-Run `python3 -m rattlebench score attempts --json` to grade all five. A missing answer stays in the denominator. If the compiler or environment fails, fix it before comparing scores.
+Omit `--suite` on both `prepare` and `score` to evaluate all 25 tasks. Each task is worth one point. Missing tasks stay in the denominator. No partial credit is awarded for open goals.
+
+| Suite | Focus | Contracts |
+| --- | --- | --- |
+| `basics` | Saturation, absolute distance, ties and simple preconditions | [headroom](tasks/headroom/starter.rt) · [distance](tasks/distance/starter.rt) · [bounded-add](tasks/bounded-add/starter.rt) · [clamp](tasks/clamp/starter.rt) · [median](tasks/median/starter.rt) |
+| `buffers` | Circular cursors, frame boundaries and network byte order | [advance](tasks/advance/starter.rt) · [ring-count](tasks/ring-count/starter.rt) · [read-window](tasks/read-window/starter.rt) · [frame-size](tasks/frame-size/starter.rt) · [decode-word](tasks/decode-word/starter.rt) |
+| `ranges` | Interval geometry, safe translation and midpoint rounding | [overlap](tasks/overlap/starter.rt) · [gap](tasks/gap/starter.rt) · [midpoint](tasks/midpoint/starter.rt) · [translate](tasks/translate/starter.rt) · [mirror](tasks/mirror/starter.rt) |
+| `ordering` | Stable tie-breaking, tuple outputs and insertion points | [sort-pair](tasks/sort-pair/starter.rt) · [argmin](tasks/argmin/starter.rt) · [lower-bound](tasks/lower-bound/starter.rt) · [lexicographic](tasks/lexicographic/starter.rt) · [nearest](tasks/nearest/starter.rt) |
+| `arithmetic` | Carries, integer rounding, fixed-width scaling and partitions | [carry](tasks/carry/starter.rt) · [split-budget](tasks/split-budget/starter.rt) · [pages](tasks/pages/starter.rt) · [tenths](tasks/tenths/starter.rt) · [scale](tasks/scale/starter.rt) |
+
+## Compare two agents
+
+Keep each JSON report in its own file, then run:
+
+```sh
+python3 -m rattlebench compare first.json second.json
+```
+
+This shows what both agents solved, which tasks only one solved, and which neither solved. Comparison requires matching tasks, benchmark and compiler fingerprints, consistent totals and no grading errors. You still control the prompting, time limit and allowed attempts. The files are self-reported.
+
+## Interpreting the results
 
 | Status | Interpretation |
 | --- | --- |
 | `verified` | The full Bazel library build succeeded with the fixed proof configuration. |
-| `unproved` | The compiler reported an open proof goal. This alone does not establish that the algorithm is wrong. |
-| `invalid` | The input is missing from a single-task check, unchanged, unreadable as UTF-8 or outside the expression policy. |
+| `unproved` | The compiler reported an open proof goal. The implementation may need a stronger proof. |
+| `invalid` | The answer is missing from a single-task check, blank, unreadable as UTF-8 or outside the input policy. |
 | `missing` | The suite found no answer for this task. |
 | `error` | No reliable proof verdict, for example a syntax error, dependency failure or timeout. |
 
-Exit status is **0** for a complete pass, **1** for incomplete or unsuccessful answers and **2** for a tool error or incorrect invocation. JSON includes source and starter fingerprints for submitted answers. Timing includes compiler setup and caches. It is not a measure of agent speed.
+Rattle can report which clause is open and give values for some arguments. For example, an implementation of `distance` that handles only ascending inputs leaves a goal like this one:
+
+```text
+distance         unproved
+  line 6  returns-clause-case2  ⟦b ≤ a → b + result ≡ a⟧
+  prover reported a=1, b=0
+0/1 verified
+```
+
+These values come from the proof context and may be incomplete. Use `--verbose` to inspect the underlying build log. Avoid sharing raw logs without reviewing them for local paths.
+
+Exit status is **0** for a complete pass, **1** for incomplete or unsuccessful answers and **2** for a tool error or incorrect invocation. Resolve errors before comparing results. JSON reports include per-suite scores, file fingerprints and available proof diagnostics. Time includes compiler setup and caches, so report agent time separately.
 
 ## Verification environment
 
@@ -82,7 +113,7 @@ Listing and preparing tasks work on macOS and Linux with the Python standard lib
 
 The verifier stages each submission as a library in a content-addressed directory. It supplies the Bazel target and the proof tactic. It does not execute a candidate program. Use a fresh, trusted checkout for grading and keep the agent away from the evaluator, fixtures and build cache.
 
-**Check only reviewed code.** The expression filter is an input constraint, not a sandbox. Rattle is an unaudited research preview with [known limitations](https://github.com/anthropics/rattle#security-considerations). Do not expose this grader as an upload service. Never share writable compiler caches between mutually untrusted runs.
+**Check only reviewed code.** The expression filter constrains input syntax. It provides no sandbox. Rattle is an unaudited research preview with [known limitations](https://github.com/anthropics/rattle#security-considerations). Do not expose this grader as an upload service. Never share writable compiler caches between mutually untrusted runs.
 
 The controls are public. These tasks are useful for practice and regression checks. They cannot establish an independent model ranking. See the [evaluation protocol](docs/protocol.md) for reporting guidance.
 
@@ -93,4 +124,4 @@ python3 -m unittest discover -v  # fast runner tests, no compiler
 python3 -m tests.proofs         # all reference and negative controls on Linux
 ```
 
-Each task has a plain-language prompt, a starter contract and two reviewed fixtures. The negative control must leave an open proof goal. A broken build environment fails the check.
+Each task has a plain-language prompt, a starter contract and two control fixtures. The negative control must leave an open proof goal. A broken build environment fails the check.

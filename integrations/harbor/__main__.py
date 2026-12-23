@@ -7,7 +7,7 @@ import shutil
 import tomllib
 
 from rattlebench.__main__ import prompt
-from rattlebench.engine import MARKER, ROOT, SUITES, TASKS, TEMPLATES, catalog, starter
+from rattlebench.engine import MARKER, ROOT, SUITES, TEMPLATES, catalog, starter
 
 
 def write(path: Path, contents: str) -> None:

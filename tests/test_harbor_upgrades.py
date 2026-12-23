@@ -88,7 +88,7 @@ class UpgradeHarborTests(unittest.TestCase):
         if broken:
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(reward.exists())
-            return
+            return None
         self.assertEqual(result.returncode, 0, result.stderr)
         return reward.read_text()
 

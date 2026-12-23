@@ -1,0 +1,34 @@
+name: Unexpected grade, report or runner behavior
+description: Reproduce a grading disagreement, missing result or command failure.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a public example or synthetic data. Leave out private tasks, participant responses, unpublished scores and credentials.
+  - type: input
+    id: scope
+    attributes:
+      label: Track, task or command
+      description: Include the commit or version if you know it.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Smallest example we can run
+      description: Give the command and a public input or a few invented report rows.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed result
+      description: If a score changed, include the expected count and which attempts should contribute.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment or diagnostic
+      description: Include the relevant Python, Rattle or Bazel versions and a short sanitized error if available.

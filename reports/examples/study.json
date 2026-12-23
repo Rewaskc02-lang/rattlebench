@@ -1,0 +1,83 @@
+{
+  "schema": "rattlebench-study/1",
+  "track": "implementation",
+  "benchmark_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "compiler_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "tasks": [
+    "headroom",
+    "distance",
+    "advance"
+  ],
+  "rounds": 2,
+  "budget": {
+    "attempts": 1,
+    "seconds": 120,
+    "feedback": false
+  },
+  "configurations": [
+    {
+      "id": "north",
+      "provider": "North",
+      "client": "demo-client 1",
+      "requested_model": "example",
+      "served_model": null,
+      "tools": "none",
+      "effort": "standard"
+    },
+    {
+      "id": "south",
+      "provider": "South",
+      "client": "demo-client 1",
+      "requested_model": "example",
+      "served_model": "example-2",
+      "tools": "none",
+      "effort": "standard"
+    },
+    {
+      "id": "east",
+      "provider": "East",
+      "client": "demo-client 1",
+      "requested_model": "other",
+      "served_model": null,
+      "tools": "none",
+      "effort": "standard"
+    }
+  ],
+  "runs": [
+    {
+      "configuration": "north",
+      "round": 1,
+      "file": "north-1.json",
+      "budget": {
+        "attempts": 1,
+        "seconds": 120,
+        "feedback": false
+      }
+    },
+    {
+      "configuration": "north",
+      "round": 2,
+      "file": "north-2.json",
+      "budget": {
+        "attempts": 1,
+        "seconds": 120,
+        "feedback": false
+      }
+    },
+    {
+      "configuration": "south",
+      "round": 1,
+      "file": "south-1.json",
+      "budget": {
+        "attempts": 1,
+        "seconds": 120,
+        "feedback": false
+      }
+    },
+    {
+      "configuration": "south",
+      "round": 2,
+      "status": "interrupted"
+    }
+  ]
+}

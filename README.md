@@ -1,12 +1,31 @@
-<a href="https://github.com/rattle-stack"><img src=".github/brand/rattlestack.png" width="88" height="88" alt="RattleStack"></a>
+<a href="https://github.com/rattle-stack"><img src=".github/brand/banner.png" width="100%" alt="RattleBench · Test coding agents against Rattle contracts"></a>
+
+[**Live Kaggle leaderboard**](https://www.kaggle.com/benchmarks/devpratapsingh05/rattlebench-upgrade-review) · [Run a local task](#give-an-agent-a-clean-assignment) · [Scoring guide](docs/results.md) · [Contribute](CONTRIBUTING.md)
 
 # RattleBench
 
 [![Proof controls and runner tests](https://github.com/rattle-stack/rattlebench/actions/workflows/ci.yml/badge.svg)](https://github.com/rattle-stack/rattlebench/actions/workflows/ci.yml)
 
-Give a coding agent a small [Rattle](https://github.com/anthropics/rattle) function with a fixed contract. Have it fill in the body. Check the answer with Rattle and AnTT, then export a local score.
+A library update passes its own checks but can still break an app that uses it. Can an agent find the affected callers and fix exactly those calls?
 
-**Bring your own agent.** The grader calls no model API, needs no model credentials and uploads no results. You can also solve the tasks by hand. This independent pilot measures implementation under a fixed automatic proof tactic. A separate [proof-repair pilot](tracks/repair/README.md) tests one handwritten AnTT proof. Its result is reported independently.
+| Try it | What gets checked |
+| --- | --- |
+| [Upgrade Review on Kaggle](docs/kaggle.md) | Six public tasks. Each needs correct answers for both versions of a library. |
+| [Local coding challenges](#try-one-implementation-task) | 25 function bodies checked by [Rattle](https://github.com/anthropics/rattle) and AnTT with a fixed proof tactic. |
+| [Proof repair](tracks/repair/) | A separate exercise with a fixed program and an editable handwritten proof. |
+| [Audit a comparison](docs/results.md) | Find missing trials, changed budgets and duplicate task versions before sharing results. |
+
+Bring your own agent or solve a task by hand. The local grader needs no model API key and uploads no answers. Public examples are practice material. Treat the tracks as separate experiments.
+
+## A first result in your terminal
+
+From a trusted checkout with Python 3.11 or newer, run the following offline example.
+
+```sh
+python3 -m reports coverage reports/examples/repeats.json
+```
+
+In the synthetic `basics` group, each of the two tasks passes once. Neither passes twice. [See what each score means](docs/results.md#try-two-rounds).
 
 ## Give an agent a clean assignment
 
@@ -139,6 +158,16 @@ python3 -m rattlebench compare first.json second.json
 ```
 
 This shows what both agents solved, which tasks only one solved, and which neither solved. Comparison requires matching tasks, benchmark and compiler fingerprints, consistent totals and no grading errors. You still control the prompting, time limit and allowed attempts. The files are self-reported.
+
+## Check whether the results are complete
+
+A task can appear twice under different versions. A missing configuration can disappear from a table entirely. [Check the planned tasks and rounds](docs/results.md) before sharing scores.
+
+```sh
+python3 -m reports coverage reports/examples/repeats.json
+```
+
+In this synthetic example, each of two tasks passes once in two rounds. Neither passes twice. The report keeps both facts visible. It reads local files, calls no model and leaves existing scores unchanged.
 
 ## Interpreting the results
 

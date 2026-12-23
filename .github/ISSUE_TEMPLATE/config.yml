@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Running a comparable trial
+    url: https://github.com/rattle-stack/rattlebench/blob/main/docs/protocol.md
+    about: Choose an attempt budget, isolate the grader and report results.
+  - name: RattleBench Upgrade Review on Kaggle
+    url: https://www.kaggle.com/benchmarks/devpratapsingh05/rattlebench-upgrade-review
+    about: View the public upgrade review benchmark.

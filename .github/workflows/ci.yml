@@ -18,6 +18,10 @@ jobs:
           persist-credentials: false
       - name: Test scoring, task isolation and input validation
         run: python3 -m unittest discover -v
+      - name: Exercise repeat reporting and the complete version roster
+        run: |
+          python3 -m reports coverage reports/examples/repeats.json
+          python3 -m reports roster reports/examples/roster.json reports/examples/checked.json
       - name: Exhaustively check finite contract models
         run: python3 -m tests.contract_oracle
       - name: Audit public contract text and the three-value baseline

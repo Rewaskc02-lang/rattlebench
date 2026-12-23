@@ -1,0 +1,32 @@
+name: Public practice task
+description: Propose a small exercise and a way to tell correct and incorrect answers apart.
+labels: ["enhancement", "area: tasks"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This discussion is public. Use a new toy example or a public source you can credit. Keep held-out cases and private answers separate.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What should the exercise test?
+      description: Describe one behavior. A short prompt in plain language is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: control
+    attributes:
+      label: What mistake should the grader catch?
+      description: Give a small input, the correct result and a plausible wrong result.
+    validations:
+      required: true
+  - type: textarea
+    id: grading
+    attributes:
+      label: How could another person check it?
+      description: A boundary case, a finite table or a contract can help. Code is optional.
+  - type: input
+    id: source
+    attributes:
+      label: Source or inspiration
+      description: Link any public work the task builds on so we can credit its authors.

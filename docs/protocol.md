@@ -31,6 +31,8 @@ The report goes to standard output. Capture it in a new file if you want to keep
 
 ## Reporting
 
+Freeze the list of task versions, expected configurations and trial budget before collecting results. Use the [local reporting checks](results.md) to find duplicate versions, absent rounds and ungraded trials. Keep the original report and label any retrospective regrade separately.
+
 Report the number verified out of 25 (or five for a named suite) and the per-task statuses. Include all attempts and mark results as self-reported. Disclose whether the model could have seen the public examples. If a task returns `error`, inspect the log and report any infrastructure retry. A missing dependency must never become evidence that a model failed a proof.
 
 Separate agent work time from grader time. A cold build may verify the core library, while a repeat can reuse a previous build. The hashes identify files, not authors or models.

@@ -177,6 +177,58 @@ def _policies(version, minimum, shortcut):
         yield f"{name}_miscomputed_offset", proposal, 0
 
 
+def omitted_interval(version, spec, outputs):
+    """Keep every witness and edit except one disjoint range on the timeline reader."""
+    expected = reference_answer(version)["repairs"]
+    original = expected["timeline"]["ranges"]
+    require([190, 191] in original, "missing timeline control interval")
+
+    # Derive the exact remaining calls from the displayed source. Do not use
+    # the grader's offset, region, witness or coverage logic as the oracle.
+    def enumerate_calls(ranges):
+        unresolved, extra = [], []
+        for record in range(spec["records"] + 1):
+            for lane in range(spec["lanes"] + 1):
+                p = spec["base"] + record * spec["stride"] + lane
+                bypass = any(lo <= p <= hi for lo, hi in ranges)
+                crosses = any((p < cut) != (q < cut) for q in outputs[p]
+                              for cut in (spec["left"], spec["right"]))
+                unsafe = not outputs[p] or crosses
+                call = {"record": record, "lane": lane, "offset": p}
+                if unsafe and not bypass:
+                    unresolved.append(call)
+                if bypass and not unsafe:
+                    extra.append(call)
+        return unresolved, extra
+
+    result = {}
+    for label, change, status in (
+        ("omitted", [], "incomplete_repair"),
+        ("restored", [[190, 191]], "repaired"),
+        ("extended", [[190, 192]], "overbroad_repair"),
+    ):
+        repairs = deepcopy(expected)
+        ranges = [r for r in original if r != [190, 191]] + change
+        repairs["timeline"]["ranges"] = sorted(ranges)
+        unresolved, extra = enumerate_calls(ranges)
+        report = grading.evaluate(grading.decode(json.dumps({"repairs": repairs}).encode()), version)
+        row = report["clients"]["timeline"]
+        require(row["status"] == status and report["score"] == int(label == "restored"),
+                f"{version}: wrong verdict for {label} timeline interval")
+        require(all(c["status"] in ("preserved", "repaired")
+                    for name, c in report["clients"].items() if name != "timeline"),
+                f"{version}: another reader changed in {label}")
+        require(row["unresolved"] == len(unresolved) and row["unnecessary_bypasses"] == len(extra),
+                f"{version}: wrong remaining calls in {label}")
+        result[label] = {"score": report["score"], "status": status, "unresolved": unresolved,
+                         "unnecessary_bypasses": extra}
+    require([c["offset"] for c in result["omitted"]["unresolved"]] == [190, 191]
+            and not result["omitted"]["unnecessary_bypasses"]
+            and [c["offset"] for c in result["extended"]["unnecessary_bypasses"]] == [192]
+            and not result["extended"]["unresolved"], "timeline control changed")
+    return result
+
+
 def audit(version: str) -> dict:
     files = assignment(version)
     old = parse_provider(files["provider-old.txt"])
@@ -215,6 +267,7 @@ def audit(version: str) -> dict:
     broken = sum(c["input_gaps"] + c["output_gaps"] for c in summary.values())
     return {
         "inputs": total, "broken": broken, "clients": summary, "policies": policies,
+        "timeline_interval": omitted_interval(version, readers["timeline"], outputs),
         "singleton_guards": len(readers) * len(BYTE), "witness_checks": total * (len(BYTE) + 1),
     }
 

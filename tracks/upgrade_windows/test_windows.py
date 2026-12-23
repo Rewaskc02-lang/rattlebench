@@ -48,6 +48,25 @@ class WindowTests(unittest.TestCase):
             self.assertEqual({n for n, p in row["policies"].items() if p["score"]},
                              {"independent", "reviewed"})
 
+    def test_timeline_interval_is_required_even_with_both_witnesses(self):
+        for version in VERSIONS:
+            files = assignment.assignment(version)
+            spec = audit.parse_reader(files["clients/timeline.rt"])
+            outputs = audit.parse_provider(files["provider-new.txt"])
+            check = audit.omitted_interval(version, spec, outputs)
+            self.assertEqual(check["omitted"], {
+                "score": 0, "status": "incomplete_repair", "unnecessary_bypasses": [],
+                "unresolved": [{"record": 37, "lane": 3, "offset": 190},
+                               {"record": 37, "lane": 4, "offset": 191}],
+            })
+            self.assertEqual(check["restored"], {
+                "score": 1, "status": "repaired", "unnecessary_bypasses": [], "unresolved": [],
+            })
+            self.assertEqual(check["extended"], {
+                "score": 0, "status": "overbroad_repair", "unresolved": [],
+                "unnecessary_bypasses": [{"record": 38, "lane": 0, "offset": 192}],
+            })
+
     def test_unreachable_window_endpoint_does_not_prove_the_window_safe(self):
         for version, count in (("new", 12), ("alternate", 11)):
             files = assignment.assignment(version)

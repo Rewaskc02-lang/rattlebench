@@ -1,0 +1,23 @@
+name: Runner or reporting idea
+description: Suggest a better way to prepare, grade or understand a trial.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: use
+    attributes:
+      label: What question are you trying to answer?
+      description: A short example using invented data helps us understand the gap.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should the runner or report show?
+      description: Sketch a command, a result row or a clearer explanation.
+    validations:
+      required: true
+  - type: textarea
+    id: comparisons
+    attributes:
+      label: Would this change how scores are compared?
+      description: Mention effects on older reports, missing attempts or partial results if relevant.

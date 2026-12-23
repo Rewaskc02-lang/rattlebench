@@ -1,0 +1,32 @@
+{
+  "schema": "rattlebench-observations/1",
+  "revision": "synthetic-1",
+  "rows": [
+    {
+      "slug": "windows",
+      "version": "1",
+      "status": "scored",
+      "outcomes": {
+        "north": true,
+        "south": false
+      }
+    },
+    {
+      "slug": "windows",
+      "version": "2",
+      "status": "scored",
+      "outcomes": {
+        "north": false
+      }
+    },
+    {
+      "slug": "frame",
+      "version": "1",
+      "status": "pending",
+      "outcomes": {
+        "north": true,
+        "south": null
+      }
+    }
+  ]
+}

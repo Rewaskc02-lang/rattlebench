@@ -1,0 +1,18 @@
+{
+  "schema": "rattlebench-roster/1",
+  "revision": "synthetic-1",
+  "configurations": [
+    "north",
+    "south"
+  ],
+  "tasks": [
+    {
+      "slug": "windows",
+      "version": "2"
+    },
+    {
+      "slug": "frame",
+      "version": "1"
+    }
+  ]
+}

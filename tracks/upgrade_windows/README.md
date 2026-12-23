@@ -53,6 +53,16 @@ python3 -m tracks.upgrade_windows controls --json
 
 One control checks only each reader's maximum input and the highest offset of each candidate output window. That takes 12 probes on one release and 11 on the other. The samples reader can request offsets 117 and 118, but the next offset, 119, falls between records. The shortcut incorrectly assumes that an unreachable endpoint makes the whole interval safe. It identifies the right readers but leaves two calls unsafe in each release.
 
+The `timeline_interval` control keeps the correct readers and witnesses for both kinds of failure. It changes just one interval in the timeline repair. An independent enumeration of the displayed contracts finds the same three outcomes on both releases.
+
+| Timeline change | Score | What the audit finds |
+| --- | --- | --- |
+| Omit 190–191 | 0 | Record 37, lanes 3 and 4 still reach the provider at offsets 190 and 191. No safe call is bypassed. |
+| Restore 190–191 | 1 | Every unsafe call is covered and every safe call still uses the provider. |
+| Extend through 192 | 0 | Record 38, lane 0 is a safe call at offset 192 and is bypassed unnecessarily. |
+
+Offset 191 may move across the boundary at 193. Offset 192 must stay at 192. This control runs only in the evaluator and adds no participant files.
+
 On a [supported Rattle host](../../README.md#verification-environment), run the native controls.
 
 ```sh

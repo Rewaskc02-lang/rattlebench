@@ -33,6 +33,23 @@ Each case has three possible decisions:
 
 The witness is about *permitted behavior*. The actual implementation might never return that value. A rejection without a valid witness earns no credit.
 
+## A four-value witness
+
+Take a toy domain of 0 through 3. At input `x = 1`, both sides accept the
+input. The provider allows 1 or 2 as the result, and the caller requires 1.
+
+| Result | Provider allows it | Caller accepts it |
+| --- | --- | --- |
+| 0 | No | No |
+| 1 | Yes | Yes |
+| 2 | Yes | No |
+| 3 | No | No |
+
+For reuse, provider permission must imply caller acceptance. The row for 2
+breaks that implication: the provider can legally return 2, and the caller
+requires 1. It is an output-gap witness even if an implementation happens
+to return 1 every time.
+
 ## Why pairs matter
 
 The primary metric is the number of pairs with **both** decisions and any required witnesses correct. The eight public pairs cover remaining capacity, a bounded sum, saturating arithmetic, unsigned distance, padded tensor rows, PCM audio chunks, packet assembly and cancellation. Each pair has a compatible case and a changed contract. An always-approve policy scores eight individual cases but zero pairs. Always blocking also scores zero pairs.

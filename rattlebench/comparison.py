@@ -4,11 +4,17 @@ import json
 from pathlib import Path
 import re
 
+from reports.inputs import reject_constant, unique
+
 from .engine import catalog
 
 
 def read_trial(path: Path) -> tuple[str, str, dict[str, str]]:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"),
+                          object_pairs_hook=unique, parse_constant=reject_constant)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError(f"{path}: invalid JSON ({exc})") from exc
     if not isinstance(data, dict) or data.get("schema") != "rattlebench/1":
         raise ValueError(f"{path}: expected a RattleBench v1 report")
     for key in ("benchmark_sha256", "compiler_sha256"):
@@ -29,8 +35,9 @@ def read_trial(path: Path) -> tuple[str, str, dict[str, str]]:
             raise ValueError(f"{path}: resolve the grading error on {task} before comparing")
         rows[task] = row["status"]
 
-    if data.get("verified") != list(rows.values()).count("verified") or data.get("total") != len(rows):
-        raise ValueError(f"{path}: summary does not match task results")
+    for key, expected in (("verified", list(rows.values()).count("verified")), ("total", len(rows))):
+        if type(data.get(key)) is not int or data[key] != expected:
+            raise ValueError(f"{path}: summary does not match task results")
     return data["benchmark_sha256"], data["compiler_sha256"], rows
 
 

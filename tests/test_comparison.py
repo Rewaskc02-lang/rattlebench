@@ -43,6 +43,18 @@ class ComparisonTests(unittest.TestCase):
                 self.right.write_text(json.dumps(self.base | change))
                 compare(self.left, self.right)
 
+    def test_reject_boolean_counts_and_duplicate_json_keys(self):
+        valid = self.base | {"total": 1, "verified": 1, "results": self.base["results"][:1]}
+        self.left.write_text(json.dumps(valid), encoding="utf-8")
+        for report, message in (
+            (json.dumps(valid | {"verified": True}), "summary does not match"),
+            (json.dumps(valid | {"total": 1.0}), "summary does not match"),
+            ('{"total": 2, ' + json.dumps(valid)[1:], "duplicate JSON key"),
+        ):
+            with self.subTest(report=report), self.assertRaisesRegex(ValueError, message):
+                self.right.write_text(report, encoding="utf-8")
+                compare(self.left, self.right)
+
     def test_reject_incompatible_rows(self):
         for change in ({"task": "headroom"}, {"task": "advance"}, {"status": "error"}):
             with self.subTest(change=change), self.assertRaises(ValueError):

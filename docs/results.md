@@ -139,3 +139,38 @@ A file hash identifies bytes. A copied report could have the same content
 as a genuine repeat. Review any repeated hashes and retain the original
 scores privately. The coverage report omits raw compiler diagnostics but
 includes your labels and task outcomes. Review it before sharing.
+
+### Troubleshoot verification, coverage and missing rewards
+
+Try these separately from the repository root using Python 3.11 or newer.
+They use a fresh temporary directory, do not start Bazel and do not contact
+a service. Run from a shell without `set -e` so you can record each
+expected nonzero status.
+
+```sh
+scratch=$(mktemp -d)
+python3 -m rattlebench prepare "$scratch/trial" --suite basics
+python3 -m rattlebench verify headroom "$scratch/trial/headroom/solution.rt" --json
+echo "$?"  # 1
+
+python3 -m reports coverage reports/examples/study.json --plan reports/examples/plan.json
+echo "$?"  # 1
+
+printf '{\n' > "$scratch/malformed.json"
+python3 -m reports coverage "$scratch/malformed.json"
+echo "$?"  # 2
+```
+
+- **Verification 1:** The untouched `headroom` starter still contains its
+  placeholder. Read the verification message and inspect the named solution
+  before retrying.
+- **Coverage 1:** The report can be read, but coverage is unresolved.
+  Inspect the listed missing or ungraded slots and match them to the
+  planned rounds and their original scores.
+- **Coverage 2:** The coverage input could not be interpreted. Read the
+  error and fix the input path, JSON syntax or schema before checking
+  coverage again.
+- **Missing Harbor reward:** Investigate the container and verifier logs
+  before scoring the trial. Keep a missing reward unresolved. A recorded
+  reward of zero represents a completed verifier outcome. See the
+  [Harbor adapter guide](../integrations/harbor/README.md).

@@ -38,6 +38,33 @@ Run the public checks from the repository root with Python 3.11 or newer.
 python3 -m unittest tests.test_multicaller tracks.upgrade_windows.test_windows
 ```
 
+## Cross-check the byte contracts
+
+For the [contract review pilot](../tracks/contracts/README.md), run the fault
+tests and then the full audit in the grader checkout. Both use Python alone.
+
+```sh
+python3 -m unittest tests.test_contract_text_audit
+python3 -m tests.contract_text_audit
+```
+
+The audit parses the displayed caller and provider separately. For each of
+the 65,536 input pairs it compares both preconditions and both sets of 256
+possible result bytes with the hand-written Python predicates. It checks
+postconditions even on excluded inputs so a difference cannot hide behind a
+narrow caller. Grading still checks input gaps on caller-valid inputs and
+output gaps where both sides accept the call.
+
+The first mismatch names the case, role, input and side that accepts it. For
+an output difference, the audit reports the lowest disputed byte. For example,
+if the text permits `{3, 4}` and the predicate permits `{3, 5}`, it reports
+`result=4 permitted by text only`. The swap control shows how both a gap count
+and a valid witness can survive a wrong result set.
+
+Keep the output with the grader. Agreement covers the pilot's restricted
+notation and byte domain. Run the [native controls](../tracks/contracts/README.md#validate-the-key)
+separately to check the Rattle builds.
+
 ## Run and report the pair
 
 - [ ] Follow the [frame](../tracks/multicaller/README.md) or [window](../tracks/upgrade_windows/README.md) preparation instructions in a fresh directory. Keep the parent manifest, controls, scorer and logs with the grader. Give each session only its own assignment. Keep budgets and tools equal. Withhold answers and feedback until both sessions close.

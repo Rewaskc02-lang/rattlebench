@@ -3,7 +3,8 @@
 This parses the pilot's restricted notation, not general AnTT. A result set is
 an integer bitset: bit r means the contract permits returning r. The boundary
 baseline runs the same parser with only three candidate values for each byte.
-Neither solver reads the key, implementations, or Python contract predicates.
+Both solvers use only the displayed signatures. A separate cross-check compares
+the parsed relations with the Python predicates over the full byte domain.
 """
 
 from dataclasses import dataclass
@@ -15,11 +16,12 @@ from typing import Callable
 
 from tests.contract_oracle import audit as audit_predicates
 from tracks.contracts.__main__ import assignment, correct
-from tracks.contracts.cases import CASES, PAIRS
+from tracks.contracts.cases import CASES, PAIRS, Case
 
 
 BOUNDARY = (0, 254, 255)
 BYTES = range(256)
+RESULT_BITS = tuple((r, 1 << r) for r in BYTES)
 COMPARE = {"≡": operator.eq, "≤": operator.le, "<": operator.lt}
 PRECEDENCE = {"→": 0, "×": 1, "≡": 2, "≤": 2, "<": 2, "+": 3, "*": 4, "%": 4}
 CLAUSE = re.compile(r"\s*(requires|ensures)(?:\s+\w+)?\s*\{([^{}]+)\}")
@@ -140,6 +142,36 @@ def parse_signature(text, domain):
     return lambda x, y: all(rule(x, y) for rule in requires), permitted
 
 
+def compare_relations(public: dict[str, str], case: Case) -> None:
+    """Compare each displayed clause set with its separately written predicates.
+
+    Check both signatures even on inputs outside the caller's domain. A change
+    there can otherwise go unnoticed when another caller uses the same provider.
+    """
+    sides = (
+        ("caller", *parse_signature(public["client.rt"], BYTES), case.caller),
+        ("provider", *parse_signature(public["provider.txt"], BYTES), case.provider),
+    )
+    for x, y in product(BYTES, repeat=2):
+        for role, accepts, permitted, model in sides:
+            eligible = accepts(x, y)
+            if eligible != model.accepts(x, y):
+                side = "text" if eligible else "predicate"
+                raise ValueError(f"{role} x={x} y={y} accepted by {side} only")
+
+            # Keep one pair of masks at a time. A symmetric difference catches
+            # both extra and missing results, including swaps with equal counts.
+            displayed = permitted(x, y)
+            allows = model.permits
+            modeled = sum(bit for r, bit in RESULT_BITS if allows(x, y, r))
+            difference = displayed ^ modeled
+            if difference:
+                first = difference & -difference
+                result = first.bit_length() - 1
+                side = "text" if first & displayed else "predicate"
+                raise ValueError(f"{role} x={x} y={y} result={result} permitted by {side} only")
+
+
 def solve(public, domain=BYTES):
     caller, promised = parse_signature(public["client.rt"], domain)
     provider, allowed = parse_signature(public["provider.txt"], domain)
@@ -171,6 +203,10 @@ def main():
     passed = {}
     for name, case in sorted(CASES.items()):
         text = assignment(name)
+        try:
+            compare_relations(text, case)
+        except ValueError as error:
+            raise SystemExit(f"{name}: {error}") from error
         guess, _, _ = solve(text, BOUNDARY)
         answer, inputs, outputs = solve(text)
         derived = (answer["decision"], inputs, outputs)
@@ -186,6 +222,7 @@ def main():
           f"{pairs}/{len(PAIRS)} pairs")
     if discrepancies:
         raise SystemExit("\n".join(discrepancies))
+    print("Caller and provider eligibility and result sets agree for every byte pair.")
     print("Text labels, gap counts and witnesses agree with the grading predicates.")
 
 
